@@ -1,0 +1,14 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+class User(AbstractUser):
+    class Role(models.TextChoices):
+        SUPERADMIN = "SUPERADMIN"
+        USER = "USER"
+
+    role = models.CharField(
+        max_length=20,
+        choices=Role,
+        default=Role.USER,
+    )
+    balance = models.PositiveIntegerField(default=0)
