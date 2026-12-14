@@ -28,6 +28,7 @@ LOCAL_APPS = [
     "apps.mood.category",
     "apps.mood.mood",
     "apps.todo",
+    "apps.game",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_APPS + LOCAL_APPS
 

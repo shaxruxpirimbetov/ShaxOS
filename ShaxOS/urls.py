@@ -18,6 +18,7 @@ urlpatterns = [
     path("api/mood/", include("apps.mood.mood.urls")),
     path("api/mood/category/", include("apps.mood.category.urls")),
     path("api/todo/", include("apps.todo.urls")),
+    path("api/game/", include("apps.game.urls")),
     
     path("api/token/", TokenObtainPairView.as_view()),
     path("api/refresh/", TokenRefreshView.as_view()),
