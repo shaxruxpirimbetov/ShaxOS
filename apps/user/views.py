@@ -1,3 +1,5 @@
+from django.shortcuts import render
+from django.views import View
 from django.contrib.auth import get_user_model
 from rest_framework import generics, permissions
 from rest_framework.views import APIView
@@ -30,3 +32,7 @@ class MeAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     def get(self, request):
         return Response(UserSerializer(request.user).data, status=200)
+
+class IndexView(View):
+    def get(self, request):
+        return render(request, "index.html")
