@@ -21,6 +21,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--snow);font-family:var(--body);overscroll-behavior:none}
 button,input,textarea,select{font:inherit;color:inherit}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--amber);box-shadow:none}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 [hidden]{display:none!important}
@@ -234,7 +235,9 @@ const ICON = {
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.500 8 6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12l5 5 9-10"/>',
   eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>'
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+  speaker:'<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
+  mute:'<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>'
 };
 const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const fmtDate = d => new Date(d).toLocaleDateString('ru-RU', {day:'numeric', month:'short'});
@@ -377,6 +380,132 @@ async function reload() { await loadAll(); render(); }
 async function run(fn) { try { await fn(); } catch (e) { toast(e.message); } }
 
 /* =====================================================================
+   ЗВУК ГОРОДА (синтезируется на лету, файлов нет)
+===================================================================== */
+const Sound = (() => {
+  const S = {on:store.get('sound', true), vol:store.get('vol', 70)};
+  let ctx, master, music, sfx, an, timer = 0, padAt = 0, L = {}; const bufs = {};
+  const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+  const level = () => S.on ? Math.pow(S.vol / 100, 1.6) * .9 : 0;
+
+  function buf(type) {
+    if (bufs[type]) return bufs[type];
+    const b = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = b.getChannelData(0); let l = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (type === 'brown') { l = (l + .02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; }
+    return bufs[type] = b;
+  }
+  function layer(type, filters) {
+    const src = ctx.createBufferSource(); src.buffer = buf(type); src.loop = true;
+    let n = src, last; for (const [t, f, q] of filters) { const b = ctx.createBiquadFilter(); b.type = t; b.frequency.value = f; if (q) b.Q.value = q; n.connect(b); n = last = b; }
+    const g = ctx.createGain(); g.gain.value = 0; n.connect(g); g.connect(master); src.start(); return {g, f:last};
+  }
+  function init() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor(); an = ctx.createAnalyser(); master.connect(comp); comp.connect(ctx.destination); comp.connect(an);
+    const len = ctx.sampleRate * 2.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+    const conv = ctx.createConvolver(), wet = ctx.createGain(); conv.buffer = ir; wet.gain.value = .55; wet.connect(conv); conv.connect(master);
+    music = ctx.createGain(); music.connect(master); music.connect(wet);
+    sfx = ctx.createGain(); sfx.gain.value = .85; sfx.connect(master); const sw = ctx.createGain(); sw.gain.value = .25; sfx.connect(sw); sw.connect(wet);
+    L.hum = layer('brown', [['lowpass', 380]]);
+    L.wind = layer('white', [['bandpass', 650, .6]]);
+    L.rain = layer('white', [['highpass', 1200], ['lowpass', 9000]]);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .11; lg.gain.value = 260; lfo.connect(lg); lg.connect(L.wind.f.frequency); lfo.start();
+    timer = setInterval(tick, 200);
+  }
+
+  function tone(f, t0 = 0, d = .2, g = .1, type = 'sine', f2 = 0, dest = sfx, pan = 0) {
+    const t = ctx.currentTime + t0, o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .008); v.gain.exponentialRampToValueAtTime(.0001, t + d);
+    let n = o; n.connect(v); if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p); p.connect(dest); } else v.connect(dest);
+    o.start(t); o.stop(t + d + .05);
+  }
+  function pad(minor) {
+    const root = minor ? 110 : 146.83, sc = minor ? [0, 3, 7, 10, 12] : [0, 4, 7, 9, 12], t = ctx.currentTime;
+    [0, pick(sc), pick(sc)].forEach(st => {
+      const f = root * 2 ** (st / 12), lp = ctx.createBiquadFilter(), v = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.028, t + 3); v.gain.linearRampToValueAtTime(0, t + 9.5);
+      lp.connect(v); v.connect(music);
+      [['sine', f, 1], ['triangle', f * 2.003, .35]].forEach(([ty, fr, a]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = ty; o.frequency.value = fr; og.gain.value = a; o.connect(og); og.connect(lp); o.start(t); o.stop(t + 10); });
+    });
+  }
+  function bell(minor) {
+    const sc = minor ? [0, 3, 7, 10, 12, 15] : [0, 2, 4, 7, 9, 12], f = (minor ? 110 : 146.83) * 4 * 2 ** (pick(sc) / 12), t = ctx.currentTime;
+    [[1, .05], [2.01, .018]].forEach(([m, a]) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = f * m;
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(a, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + 2.6); o.connect(v); v.connect(music); o.start(t); o.stop(t + 2.7); });
+  }
+  const bird = () => { const n = 2 + (Math.random() * 3 | 0), base = R(2400, 3800), pan = R(-.8, .8);
+    for (let i = 0; i < n; i++) tone(base * R(.9, 1.1), i * .11, .08, .03, 'sine', base * R(1.25, 1.5), sfx, pan); };
+  const cricket = () => { const pan = R(-.8, .8); for (let i = 0; i < 3; i++) tone(4300, i * .07, .05, .012, 'sine', 0, sfx, pan); };
+  function car(d, bus) {
+    if (!ctx || !S.on || ctx.state !== 'running') return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), v = ctx.createGain();
+    src.buffer = buf('white'); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(bus ? 160 : 260, t); bp.frequency.linearRampToValueAtTime(bus ? 330 : 620, t + 1.1); bp.frequency.linearRampToValueAtTime(bus ? 150 : 240, t + 2.4);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(bus ? .22 : .13, t + 1.1); v.gain.linearRampToValueAtTime(0, t + 2.4);
+    src.connect(bp); bp.connect(v);
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.setValueAtTime(-d * .8, t); p.pan.linearRampToValueAtTime(d * .8, t + 2.4); v.connect(p); p.connect(master); } else v.connect(master);
+    src.start(t); src.stop(t + 2.5);
+  }
+  function thunder() {
+    if (!ctx || !S.on || ctx.state !== 'running') return;
+    const t = ctx.currentTime + R(.2, 1), src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), v = ctx.createGain();
+    src.buffer = buf('brown'); lp.type = 'lowpass'; lp.frequency.value = 170; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.9, t + .08); v.gain.exponentialRampToValueAtTime(.001, t + 3.6);
+    src.connect(lp); lp.connect(v); v.connect(master); src.start(t); src.stop(t + 3.7);
+  }
+
+  const set = (l, v) => l.g.gain.setTargetAtTime(v, ctx.currentTime, 1.2);
+  function tick() {
+    if (!ctx || ctx.state !== 'running') return;
+    master.gain.setTargetAtTime(level(), ctx.currentTime, .25);
+    if (!S.on) return;
+    const e = World.env(), w = e.weather, rain = w === 'rain' || w === 'storm', day = 1 - e.dark, minor = e.dark > .5 || rain;
+    set(L.hum, .14 + day * .1);
+    set(L.wind, w === 'wind' ? .2 : w === 'storm' ? .14 : e.winter ? .08 : .03 + day * .02);
+    set(L.rain, w === 'storm' ? .26 : rain ? .16 : 0);
+    if (day > .4 && !rain && Math.random() < .03) bird();
+    if (e.dark > .5 && !rain && Math.random() < (w === 'fireflies' ? .12 : .07)) cricket();
+    if (Math.random() < .045) bell(minor);
+    if (ctx.currentTime > padAt) { pad(minor); padAt = ctx.currentTime + R(7, 11); }
+  }
+
+  const UI = {
+    tick:() => tone(900, 0, .05, .05, 'triangle'),
+    blip:() => tone(620, 0, .09, .07, 'triangle', 820),
+    pop:() => tone(480, 0, .13, .1, 'sine', 920),
+    chime:() => [784, 988, 1319].forEach((f, i) => tone(f, i * .07, .4, .08)),
+    low:() => tone(240, 0, .35, .1, 'triangle', 110),
+    sparkle:() => { for (let i = 0; i < 5; i++) tone(R(1500, 3500), i * .04, .16, .03); },
+    win:() => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .55, .08, 'triangle')),
+    hi:() => { const f = R(480, 700); tone(f, 0, .08, .06, 'triangle'); tone(f * 1.25, .1, .1, .06, 'triangle'); }
+  };
+  function sync() {
+    document.querySelectorAll('.icon-btn[data-act=sound]').forEach(b => { b.innerHTML = svg(S.on ? 'speaker' : 'mute'); b.setAttribute('aria-pressed', S.on); });
+    document.querySelectorAll('.soundtxt').forEach(b => b.textContent = S.on ? 'Выключить звук' : 'Включить звук');
+  }
+  function unlock() {
+    if (!S.on) return;
+    if (!ctx) { init(); if (ctx && !store.get('sound.hint')) { store.set('sound.hint', 1); toast('Звук города включён. Выключить можно кнопкой с динамиком'); } }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  }
+  ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, unlock, {passive:true}));
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (S.on) ctx.resume(); });
+
+  return {
+    get on() { return S.on; }, get vol() { return S.vol; },
+    ui(n) { if (ctx && S.on && ctx.state === 'running') UI[n]?.(); },
+    car, thunder,
+    toggle() { S.on = !S.on; store.set('sound', S.on); if (S.on) unlock(); if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, .1); sync(); },
+    setVol(v) { S.vol = v; store.set('vol', v); if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, .05); },
+    level() { if (!an) return 0; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length); },
+    get state() { return ctx?.state; }
+  };
+})();
+const sndIcon = () => svg(Sound.on ? 'speaker' : 'mute');
+
+/* =====================================================================
    ЖИВОЙ МИР
 ===================================================================== */
 const World = (() => {
@@ -512,7 +641,8 @@ const World = (() => {
   }
 
   function car(c, dt, dark) {
-    c.x += c.v * dt;
+    const px = c.x; c.x += c.v * dt;
+    if (dt && (px - W / 2) * (c.x - W / 2) < 0) Sound.car(Math.sign(c.v), c.bus);
     if (c.v > 0 && c.x > W + 120) c.x = -R(80, W);
     if (c.v < 0 && c.x < -120) c.x = W + R(80, W);
     const d = Math.sign(c.v), w = (c.bus ? 74 : 42) * k, y = ground + c.y * k + 4, x = c.x;
@@ -543,7 +673,7 @@ const World = (() => {
       g.strokeStyle = 'rgba(190,215,255,.55)'; g.lineWidth = 1.3; g.beginPath();
       for (const d of drops) { d.y += 520 * d.v * dt; d.x -= 90 * dt; if (d.y > H) { d.y = -10; d.x = R(0, W + 80); } g.moveTo(d.x, d.y); g.lineTo(d.x - 3, d.y + 13); }
       g.stroke();
-      if (wt === 'storm' && !still && Math.random() < .004) fx.push({type:'flash', life:.22, x:R(W * .15, W * .85)});
+      if (wt === 'storm' && !still && Math.random() < .004) { fx.push({type:'flash', life:.22, x:R(W * .15, W * .85)}); Sound.thunder(); }
     } else if (wt === 'snow' || wt === 'wind') {
       for (const d of drops) { d.y += (wt === 'wind' ? 30 : 34) * d.v * dt; d.x += (Math.sin(t + d.p) * 12 + (wt === 'wind' ? 140 : 0)) * dt; if (d.y > H) d.y = -5; if (d.x > W) d.x = 0;
         disc(d.x, d.y, d.v * 1.7, wt === 'wind' ? 'rgba(255,180,110,.75)' : 'rgba(255,255,255,.75)'); }
@@ -636,6 +766,7 @@ const World = (() => {
   }
 
   function burst(x = W / 2, y = H / 2) {
+    Sound.ui('sparkle');
     const cols = ['#ffc45c','#ff7a88','#62e3bb','#7fc4ff','#fff'];
     for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, s = R(40, 150); fx.push({type:'spark', x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 30, c:pick(cols), life:R(.7, 1.5)}); }
   }
@@ -645,7 +776,7 @@ const World = (() => {
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const p = people.find(p => Math.abs(p.x - x) < 20 && y > ground + p.y - 48 && y < ground + p.y + 10);
     const wh = wheelAt();
-    if (p) { p.say = pick(SAY); p.until = t + 2.8; buzz(10); }
+    if (p) { p.say = pick(SAY); p.until = t + 2.8; buzz(10); Sound.ui('hi'); }
     else if (data.games && !view.hidden && S.me && Math.hypot(x - wh.x, y - wh.y) < wh.r + 10) { S.tab = 'games'; render(); }
     else burst(x, y);
   }
@@ -654,7 +785,8 @@ const World = (() => {
 
   new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 80) build(); else { cv.width = r.width * dpr; cv.height = r.height * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); ground += r.height - H; H = r.height; } }).observe(cv);
   build(); requestAnimationFrame(frame);
-  return {data, burst, lantern};
+  const env = () => ({hour:clock(), dark:darkness(clock()), weather:data.weather || (winter() ? 'snow' : null), winter:winter()});
+  return {data, burst, lantern, env};
 })();
 
 /* =====================================================================
@@ -679,7 +811,7 @@ const screens = {
     <div class="top" style="align-items:flex-start">
       <div style="min-width:0"><div class="clock" id="clock">${new Date().toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}</div>
       <p class="hello">${hi}, ${esc(S.me.first_name || S.me.username)}</p></div>
-      <button class="icon-btn" data-tab="profile" aria-label="Профиль">${svg('user')}</button>
+      <div style="display:flex;gap:8px;flex:none"><button class="icon-btn" data-act="sound" aria-label="Звук" aria-pressed="${Sound.on}">${sndIcon()}</button><button class="icon-btn" data-tab="profile" aria-label="Профиль">${svg('user')}</button></div>
     </div>
     <div class="tiles">
       <button class="tile glass" data-tab="todos"><div class="ring" style="--p:${pct}"><i>${pct}%</i></div><b>${done}/${S.todos.length}</b><span>дела</span></button>
@@ -755,6 +887,8 @@ const screens = {
       <button class="btn">Сохранить</button>
     </form>
     <div class="card glass stack">
+      <label>Громкость города<input type="range" id="vol" min="0" max="100" value="${Sound.vol}"></label>
+      <button class="btn ghost soundtxt" data-act="sound">${Sound.on ? 'Выключить звук' : 'Включить звук'}</button>
       <button class="btn ghost" data-act="watch">Смотреть город</button>
       <button class="btn danger" data-act="logout">${demo() ? 'Выйти из демо' : 'Выйти'}</button>
     </div>`;
@@ -786,7 +920,7 @@ function swipes() {
     });
     const end = e => {
       if (!on) return; on = false; el.style.transition = '';
-      if (e.type === 'pointerup' && dx < -110) { el.style.transform = 'translateX(-110%)'; run(async () => { try { await api.remove('todos', +el.dataset.row); toast('Дело удалено'); } finally { await reload(); } }); }
+      if (e.type === 'pointerup' && dx < -110) { el.style.transform = 'translateX(-110%)'; run(async () => { try { await api.remove('todos', +el.dataset.row); Sound.ui('low'); toast('Дело удалено'); } finally { await reload(); } }); }
       else { el.style.transform = ''; bg.style.opacity = 0; }
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -844,7 +978,7 @@ function playGame(item) {
     <button class="btn" data-act="replay" data-id="${item.id}">Начать заново</button></div>`);
   stopGame = GAMES[kind].start($('#stage'), t => $('#score').textContent = t);
 }
-function celebrate() { World.lantern(); World.burst(); buzz([20, 40, 30]); }
+function celebrate() { Sound.ui('win'); World.lantern(); World.burst(); buzz([20, 40, 30]); }
 
 function snakeGame(stage, say) {
   stage.innerHTML = `<canvas class="board" width="450" height="450" aria-label="Поле змейки"></canvas>
@@ -863,10 +997,10 @@ function snakeGame(stage, say) {
     dir = queue.shift() || dir;
     const h = [body[0][0] + dir[0], body[0][1] + dir[1]], eats = h[0] === food[0] && h[1] === food[1];
     if (h.some(v => v < 0 || v >= N) || body.slice(0, eats ? body.length : -1).some(b => b[0] === h[0] && b[1] === h[1])) {
-      clearInterval(timer); over = true; say(`Столкновение. Счёт: ${score}`); buzz(120); return;
+      clearInterval(timer); over = true; say(`Столкновение. Счёт: ${score}`); buzz(120); Sound.ui('low'); return;
     }
     body.unshift(h);
-    if (eats) { score++; buzz(15); say('Счёт: ' + score); if (score > (store.get('best.snake') || 0)) store.set('best.snake', score); place(); } else body.pop();
+    if (eats) { score++; buzz(15); Sound.ui('blip'); say('Счёт: ' + score); if (score > (store.get('best.snake') || 0)) store.set('best.snake', score); place(); } else body.pop();
     draw();
   }
   const key = e => { const d = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]}[e.key]; if (d) { e.preventDefault(); turn(...d); } };
@@ -888,12 +1022,12 @@ function memoryGame(stage, say) {
   say('Найдите все пары');
   stage.firstElementChild.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || wait || b.textContent) return;
-    b.textContent = deck[b.dataset.i] + '︎'; b.classList.add('open'); open.push(b);
+    b.textContent = deck[b.dataset.i] + '︎'; b.classList.add('open'); open.push(b); Sound.ui('tick');
     if (open.length < 2) return;
     moves++; say('Ходов: ' + moves);
     const [a, z] = open; open = [];
     if (a.textContent === z.textContent) {
-      a.classList.add('hit'); z.classList.add('hit'); buzz(20);
+      a.classList.add('hit'); z.classList.add('hit'); buzz(20); Sound.ui('chime');
       if (++found === 8) { const best = store.get('best.memory'); if (!best || moves < best) store.set('best.memory', moves); say(`Все пары найдены. Ходов: ${moves}`); celebrate(); }
     } else wait = setTimeout(() => { [a, z].forEach(x => { x.textContent = ''; x.classList.remove('open'); }); wait = 0; }, 750);
   });
@@ -919,12 +1053,12 @@ function tttGame(stage, say) {
     const win = v => free.find(i => L.some(l => l.includes(i) && l.every(j => j === i || f[j] === v)));
     let m = win('◯') ?? win('✕') ?? (Math.random() < .75 && !f[4] ? 4 : undefined);
     m ??= free[Math.random() * free.length | 0];
-    put(m, '◯'); wait = 0; if (!finish()) say('Ваш ход');
+    put(m, '◯'); wait = 0; Sound.ui('blip'); if (!finish()) say('Ваш ход');
   };
   say('Ваш ход');
   stage.firstElementChild.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || over || wait || f[b.dataset.i]) return;
-    put(+b.dataset.i, '✕'); buzz(10); if (!finish()) { say('Город думает'); wait = setTimeout(bot, 450); }
+    put(+b.dataset.i, '✕'); buzz(10); Sound.ui('tick'); if (!finish()) { say('Город думает'); wait = setTimeout(bot, 450); }
   });
   return () => clearTimeout(wait);
 }
@@ -946,6 +1080,7 @@ let mode = 'login';
 function authScreen() {
   dock.hidden = true; closeSheet(); closeGame(); $('#watch')?.remove(); view.hidden = false; lastTab = '';
   view.innerHTML = `<section class="screen" id="auth">
+    <button class="icon-btn" data-act="sound" aria-label="Звук" aria-pressed="${Sound.on}" style="position:absolute;top:calc(var(--safe-t) + 14px);right:14px;z-index:2">${sndIcon()}</button>
     <h1 class="logo" aria-label="ShaxOS">${[...'ShaxOS'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h1>
     <p class="tag">Город, в котором живут ваши дела</p>
     <div class="card glass">
@@ -969,7 +1104,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-tab],[data-act],[data-filter],[data-mode]'); if (!b) return;
   const {tab, act, filter, mode:m, kind} = b.dataset, id = +b.dataset.id;
   if (m) { mode = m; return authScreen(); }
-  if (tab) { S.tab = tab; buzz(8); return render(); }
+  if (act === 'sound') return Sound.toggle();
+  if (tab) { S.tab = tab; buzz(8); Sound.ui('tick'); return render(); }
   if (filter) { S.filter = filter; return render(); }
   if (act === 'demo') { store.set('demo', true); return run(enter); }
   if (act === 'close') return closeSheet();
@@ -987,7 +1123,7 @@ document.addEventListener('click', e => {
   if (act === 'edit') return editor(kind, S[kind].find(x => x.id === id));
   if (act === 'toggle') {
     const item = S.todos.find(x => x.id === id), r = b.getBoundingClientRect(), a = $('#world').getBoundingClientRect();
-    const val = !item.is_done;
+    const val = !item.is_done; Sound.ui(val ? 'chime' : 'tick');
     b.closest('.task')?.classList.toggle('done', val);
     if (val) { World.burst(r.left + r.width / 2 - a.left, r.top - a.top); World.lantern(); buzz([15, 40, 25]); toast('Готово! В городе загорелись окна'); }
     b.disabled = true;
@@ -996,7 +1132,7 @@ document.addEventListener('click', e => {
   if (act === 'delete') {
     const f = $('#editForm');
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Точно удалить?'; return; }
-    return run(async () => { await api.remove(f.dataset.kind, +f.dataset.id); closeSheet(); toast('Удалено'); await reload(); });
+    return run(async () => { await api.remove(f.dataset.kind, +f.dataset.id); Sound.ui('low'); closeSheet(); toast('Удалено'); await reload(); });
   }
 });
 
@@ -1021,7 +1157,7 @@ document.addEventListener('submit', e => {
       const kind = f.dataset.kind, id = +f.dataset.id || null;
       if (!data.title || !data[FORMS[kind].main]) throw new Error('Заполните оба поля');
       if (kind === 'moods') data.category = +f.dataset.cat;
-      await api.save(kind, data, id); closeSheet();
+      await api.save(kind, data, id); Sound.ui('pop'); closeSheet();
       toast(id ? 'Сохранено' : kind === 'notes' ? 'Новая звезда на небе' : kind === 'moods' ? 'Погода в городе меняется' : 'Дело добавлено');
       await reload();
       if (kind === 'notes' && !id) World.burst(undefined, 140);
@@ -1031,6 +1167,7 @@ document.addEventListener('submit', e => {
 
 document.addEventListener('input', e => {
   if (e.target.id === 'search') { S.q = e.target.value; filterNotes(); }
+  if (e.target.id === 'vol') Sound.setVol(+e.target.value);
   if (e.target.id === 'time') World.data.hour = +e.target.value;
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('.play')) { closeGame(); render(); } closeSheet(); if ($('#watch')) unwatch(); } });
