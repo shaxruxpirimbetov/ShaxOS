@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>ShaxOS</title>
+<meta name="theme-color" content="#141833">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141833'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23ffc45c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#141833; --glass:rgba(20,24,51,.66); --glass-2:rgba(255,255,255,.09); --line:rgba(255,255,255,.16);
+  --snow:#eef4ff; --mute:#b9c2e4; --amber:#ffc45c; --coral:#ff7a88; --mint:#62e3bb; --sky:#7fc4ff;
+  --display:"Unbounded",ui-rounded,system-ui,sans-serif; --body:"Manrope",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--snow);font-family:var(--body);overscroll-behavior:none}
+button,input,textarea,select{font:inherit;color:inherit}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--amber);box-shadow:none}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+
+#app{position:fixed;inset:0;margin:0 auto;max-width:480px;overflow:hidden;isolation:isolate}
+@media (min-width:520px) and (min-height:700px){
+  body{background:radial-gradient(circle at 50% 30%,#2b2f66,#0b0d20 70%)}
+  #app{inset:16px 0;width:420px;border-radius:40px;box-shadow:0 0 0 8px #07081a,0 0 0 9px #3a3f70,0 40px 80px rgba(0,0,0,.55)}
+}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1;touch-action:manipulation}
+
+/* screens */
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;
+  padding:calc(var(--safe-t) + 18px) clamp(12px,4.5vw,20px) calc(var(--safe-b) + 112px);animation:in .45s cubic-bezier(.2,.9,.3,1.1)}
+.screen::-webkit-scrollbar{display:none}
+@keyframes in{from{opacity:0;transform:translateY(22px) scale(.98)}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;text-shadow:0 2px 14px rgba(10,12,35,.8)}
+h1{font:700 clamp(20px,6.6vw,28px)/1.2 var(--display);overflow-wrap:anywhere;min-width:0}
+h2{font:500 clamp(14px,4.4vw,17px)/1.3 var(--display)}
+.sub{color:var(--snow);opacity:.88;font-size:14px;margin-top:4px}
+
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+
+/* home */
+#home{display:flex;flex-direction:column}
+.clock{font:700 clamp(44px,17vw,76px)/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:0 6px 30px rgba(10,12,35,.65)}
+.hello{font-size:clamp(14px,4.4vw,17px);font-weight:700;margin-top:8px;text-shadow:0 2px 12px rgba(10,12,35,.9);overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.tile{padding:12px 6px;text-align:center;min-width:0;border-radius:20px;transition:transform .15s}
+.tile:active{transform:scale(.94)}
+.tile b{display:block;font:700 clamp(16px,5.6vw,22px)/1.2 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile span{display:block;font-size:12px;color:var(--mute);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ring{--p:0;width:48px;height:48px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;
+  background:conic-gradient(var(--mint) calc(var(--p)*1%),rgba(255,255,255,.14) 0)}
+.ring i{width:36px;height:36px;border-radius:50%;background:#1d2247;display:grid;place-items:center;font:700 10px var(--display);font-style:normal}
+.orb{width:48px;height:48px;margin:0 auto 6px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,var(--c,#8b93c4) 45%,#1d2247);
+  box-shadow:0 0 22px var(--c,#8b93c4);animation:breathe 3.5s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.09)}}
+.star{width:48px;height:48px;margin:0 auto 6px;display:grid;place-items:center;font-size:36px;color:var(--amber);text-shadow:0 0 18px var(--amber);animation:spin 14s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.space{flex:1;min-height:150px}
+.next{display:flex;align-items:center;gap:12px;padding:12px 14px;flex:none}
+.next .txt{flex:1;min-width:0}
+.next small{display:block;color:var(--mute);font-size:12px}
+.next p{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* lists */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 16px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:14px;font-weight:700;transition:.25s}
+.chip.on{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.list{display:flex;flex-direction:column;gap:10px}
+.row-wrap{position:relative;flex:none}
+.row-wrap .del-bg{position:absolute;inset:0;border-radius:20px;background:var(--coral);display:flex;align-items:center;justify-content:flex-end;padding-right:22px;color:var(--ink);opacity:0}
+.task{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px;touch-action:pan-y;transition:transform .25s,opacity .25s;border-radius:20px}
+.check{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;transition:.3s cubic-bezier(.3,1.8,.5,1)}
+.check svg{opacity:0;width:18px;height:18px;stroke-width:3}
+.task.done .check{background:var(--mint);border-color:var(--mint);color:var(--ink);transform:rotate(360deg)}
+.task.done .check svg{opacity:1}
+.task .body{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.task b{display:block;line-height:1.35}
+.task.done b{text-decoration:line-through;color:var(--mute)}
+.task p{font-size:13px;color:var(--mute);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.notes{columns:2 140px;column-gap:10px}
+.note{break-inside:avoid;width:100%;text-align:left;margin-bottom:10px;padding:14px;border-radius:20px;overflow-wrap:anywhere;border-top:3px solid var(--tint);display:block;transition:transform .15s}
+.note:active{transform:scale(.96) rotate(-1deg)}
+.note b{display:block;line-height:1.3;margin-bottom:6px}
+.note p{font-size:13px;color:var(--mute);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+.note time{display:block;margin-top:10px;font-size:11px;color:var(--tint)}
+
+.empty{padding:28px 18px;text-align:center}
+.empty p{color:var(--mute);font-size:14px;margin:8px 0 16px}
+
+/* moods */
+.moodpick{padding:16px;margin-bottom:12px}
+.orbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:12px 4px;margin-top:14px}
+.orbs button{min-width:0;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.orbs .orb{animation-delay:calc(var(--i)*-.6s)}
+.orbs button:active .orb{scale:.86}
+.week{display:flex;align-items:flex-end;gap:6px;height:96px;padding:14px;margin-bottom:12px}
+.week div{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--mute);display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:5px}
+.week i{display:block;border-radius:8px;min-height:6px;background:var(--c,rgba(255,255,255,.15));transform-origin:bottom;animation:grow .8s cubic-bezier(.2,1.4,.4,1) backwards}
+@keyframes grow{from{transform:scaleY(0)}}
+.mood{display:flex;gap:12px;padding:14px;text-align:left;width:100%;border-radius:20px}
+.mood .orb{width:30px;height:30px;margin:0;animation:none;box-shadow:0 0 12px var(--c)}
+.mood .body{min-width:0;flex:1;overflow-wrap:anywhere}
+.mood p{font-size:13px;color:var(--mute);margin-top:3px}
+.mood time{font-size:11px;color:var(--mute)}
+.warn{padding:14px;border-color:var(--amber);font-size:14px;margin-bottom:12px}
+
+/* profile + forms */
+.me{display:flex;gap:14px;align-items:center;padding:16px;margin-bottom:12px}
+.ava{width:clamp(52px,18vw,68px);aspect-ratio:1;border-radius:50%;flex:none;display:grid;place-items:center;font:700 24px var(--display);color:var(--ink);
+  background:conic-gradient(from 0deg,var(--amber),var(--coral),var(--sky),var(--mint),var(--amber))}
+.me div{min-width:0;overflow-wrap:anywhere}
+form,.stack{display:flex;flex-direction:column;gap:10px}
+.card{padding:16px;margin-bottom:12px}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--mute)}
+input,textarea{width:100%;min-width:0;background:var(--glass-2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;color:var(--snow);font-weight:600;user-select:text}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{border-color:var(--amber);outline:0;box-shadow:0 0 0 3px rgba(255,196,92,.25)}
+.btn{display:block;width:100%;padding:14px 16px;border-radius:16px;background:linear-gradient(100deg,var(--amber),#ff9a6b,var(--amber));background-size:200% 100%;color:var(--ink);font-weight:800;text-align:center;animation:sheen 5s linear infinite;transition:transform .12s}
+@keyframes sheen{to{background-position:-200% 0}}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.6}
+.btn.ghost{background:var(--glass-2);color:var(--snow);animation:none;border:1px solid var(--line)}
+.btn.danger{background:none;color:var(--coral);animation:none;border:1px solid var(--coral)}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+
+/* auth */
+#auth{display:flex;flex-direction:column;justify-content:flex-start;padding-bottom:calc(var(--safe-b) + 24px)}
+.logo{font:700 clamp(36px,13vw,56px)/1.1 var(--display);text-align:center;margin:clamp(12px,7vh,64px) 0 6px;text-shadow:0 0 34px rgba(255,196,92,.75)}
+.logo span{display:inline-block;animation:bob 2.8s ease-in-out infinite;animation-delay:calc(var(--i)*.14s)}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.tag{text-align:center;font-weight:700;margin-bottom:20px;text-shadow:0 2px 10px var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--glass-2);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{padding:10px 4px;border-radius:11px;font-weight:700;min-width:0}
+.seg .on{background:var(--snow);color:var(--ink)}
+
+/* парк игр */
+.park{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-top:8px;text-align:left;flex:none}
+.park div{flex:1;min-width:0}.park b{display:block}.park small{color:var(--mute);font-size:12px}
+.wheel{width:36px;height:36px;font-size:36px;line-height:36px;text-align:center;color:var(--amber);animation:spin 9s linear infinite}
+.game{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:14px}
+.game .art{width:clamp(48px,16vw,62px);aspect-ratio:1;flex:none;border-radius:18px;display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--ink);background:var(--tint)}
+.game .body{flex:1;min-width:0;overflow-wrap:anywhere}
+.game p{font-size:13px;color:var(--mute);margin-top:3px}
+.game em{display:block;font-style:normal;font-size:12px;font-weight:800;color:var(--tint);margin-top:6px}
+.play{position:absolute;inset:0;z-index:15;background:rgba(14,17,45,.93);display:flex;flex-direction:column;align-items:center;gap:12px;overflow-y:auto;
+  padding:calc(var(--safe-t) + 14px) 12px calc(var(--safe-b) + 14px);animation:in .4s}
+.play header{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;flex:none}
+.play h2{min-width:0;overflow-wrap:anywhere}
+.score{font-weight:800;color:var(--amber);text-align:center}
+.board{width:min(100%,calc(100dvh - 330px));min-width:220px;aspect-ratio:1;flex:none;margin:auto 0}
+canvas.board{border-radius:20px;border:1px solid var(--line);background:#1a1f47;touch-action:none}
+.cells{display:grid;gap:8px}
+.cells button{border-radius:14px;background:var(--glass-2);border:1px solid var(--line);font-size:clamp(24px,10vw,40px);font-weight:800;min-width:0;min-height:0;transition:transform .25s,background .25s}
+.cells button.open{background:var(--snow);color:var(--ink);transform:rotateY(360deg)}
+.cells button.hit{background:var(--mint);color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,58px);gap:6px;flex:none;touch-action:none}
+.pad button{height:46px;border-radius:14px;background:var(--glass-2);border:1px solid var(--line);font-size:18px}
+.pad button:active{background:var(--amber);color:var(--ink)}
+.play>.btn{max-width:320px;flex:none}
+
+/* dock */
+.dock{position:absolute;left:clamp(8px,3vw,16px);right:clamp(8px,3vw,16px);bottom:calc(var(--safe-b) + 10px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;height:68px;z-index:5;border-radius:26px}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:clamp(9px,2.8vw,11px);font-weight:700;color:var(--mute);min-width:0;transition:color .2s}
+.dock button.on{color:var(--amber)}
+.dock button.on svg{animation:hop .5s}
+@keyframes hop{40%{transform:translateY(-7px) scale(1.2)}}
+.dock .fab{justify-self:center;width:clamp(46px,15vw,58px);aspect-ratio:1;border-radius:50%;background:var(--amber);color:var(--ink);justify-content:center;transform:translateY(-18px);box-shadow:0 0 0 6px rgba(20,24,51,.55),0 8px 28px rgba(255,196,92,.6);transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
+.dock .fab:active{transform:translateY(-18px) rotate(90deg) scale(.9)}
+.dock .fab svg{width:28px;height:28px;stroke-width:2.6}
+
+/* sheet */
+.shade{position:absolute;inset:0;background:rgba(8,9,26,.6);z-index:10;display:flex;align-items:flex-end;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-height:92%;overflow-y:auto;border-radius:28px 28px 0 0;background:#1c2148;border-top:1px solid var(--line);padding:10px clamp(14px,5vw,22px) calc(var(--safe-b) + 18px);animation:up .38s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes up{from{transform:translateY(100%)}}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.sheet h2{margin-bottom:14px}
+
+#toast{position:absolute;left:12px;right:12px;top:calc(var(--safe-t) + 12px);z-index:20;pointer-events:none;display:flex;justify-content:center}
+#toast div{background:var(--snow);color:var(--ink);font-weight:800;font-size:14px;padding:11px 18px;border-radius:18px;max-width:100%;overflow-wrap:anywhere;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:drop 3.2s forwards}
+@keyframes drop{0%{transform:translateY(-70px);opacity:0}10%,88%{transform:none;opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+
+/* watch mode */
+.watch{position:absolute;left:16px;right:16px;bottom:calc(var(--safe-b) + 14px);padding:12px 14px;z-index:6;display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:700}
+.watch input{padding:0;border:0;background:none;accent-color:var(--amber);box-shadow:none}
+
+@media (max-width:340px){
+  .screen{padding-left:10px;padding-right:10px}
+  .dock button span{display:none}
+  .tiles{gap:6px}
+  .ring,.orb,.star{width:40px;height:40px}.ring i{width:30px;height:30px}
+}
+@media (max-height:620px){ .clock{font-size:42px}.space{min-height:70px}.tiles{margin-top:10px}.tile .ring,.tile .orb,.tile .star{display:none} }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}#toast div{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="world" aria-label="Живой город"></canvas>
+  <main id="view"></main>
+  <nav class="dock glass" id="dock" hidden></nav>
+  <div id="toast" role="status"></div>
+</div>
+
+<script>
+'use strict';
+/* ===== Адрес сервера ===== */
+const BASE_URL = 'https://shaxos.vercel.app';
+
+/* ===== Утилиты ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  mem: {},
+  get(k, d = null) { try { const v = localStorage.getItem('shax.' + k); return v === null ? (this.mem[k] ?? d) : JSON.parse(v); } catch { return this.mem[k] ?? d; } },
+  set(k, v) { this.mem[k] = v; try { localStorage.setItem('shax.' + k, JSON.stringify(v)); } catch {} },
+  del(k) { delete this.mem[k]; try { localStorage.removeItem('shax.' + k); } catch {} }
+};
+const ICON = {
+  home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-7H9v7H4a1 1 0 01-1-1z"/>',
+  todo:'<path d="M9 6h11M9 12h11M9 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',
+  note:'<path d="M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h5"/>',
+  mood:'<circle cx="12" cy="12" r="9"/><path d="M8 14q4 4 8 0M9 9v.5M15 9v.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.500 8 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12l5 5 9-10"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+  speaker:'<path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>',
+  mute:'<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>'
+};
+const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const fmtDate = d => new Date(d).toLocaleDateString('ru-RU', {day:'numeric', month:'short'});
+const fmtFull = d => new Date(d).toLocaleString('ru-RU', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+
+function toast(msg) { $('#toast').innerHTML = `<div>${esc(msg)}</div>`; }
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
+
+/* ===== Настроения ===== */
+const FEELS = [
+  {re:/рад|счаст|весел|отлич|happy|joy|xursand|baxt|quvon/i, c:'#ffc45c', w:'sun'},
+  {re:/груст|печал|тоск|плох|sad|xafa|g.amgin/i, c:'#6fa8ff', w:'rain'},
+  {re:/зл|гнев|ярост|раздраж|angry|jahl/i, c:'#ff6b6b', w:'storm'},
+  {re:/спок|calm|peace|tinch|xotirjam/i, c:'#62e3bb', w:'fireflies'},
+  {re:/трев|нерв|страх|стресс|anx|stress|xavotir/i, c:'#b79cff', w:'wind'},
+  {re:/люб|влюб|love|sevgi/i, c:'#ff8fc0', w:'hearts'},
+  {re:/уста|сон|tired|charch/i, c:'#9aa6d8', w:'fireflies'}
+];
+const feel = name => FEELS.find(f => f.re.test(name || '')) || {c:'#8fd3ff', w:'sun'};
+
+/* ===== Данные: сервер или демо ===== */
+const net = {
+  async raw(path, method, body, token) {
+    const headers = {'Accept':'application/json'};
+    if (body) headers['Content-Type'] = 'application/json';
+    if (token) headers.Authorization = 'Bearer ' + token;
+    try { return await fetch(BASE_URL + path, {method, headers, body: body && JSON.stringify(body)}); }
+    catch { throw new Error('Нет связи с сервером. Попробуйте позже.'); }
+  },
+  refreshing: null,
+  refresh() {
+    return this.refreshing ||= (async () => {
+      const r = await this.raw('/api/refresh/', 'POST', {refresh: store.get('refresh')});
+      if (!r.ok) return false;
+      store.set('access', (await r.json()).access); return true;
+    })().finally(() => this.refreshing = null);
+  },
+  async req(path, method = 'GET', body = null, auth = true) {
+    let r = await this.raw(path, method, body, auth && store.get('access'));
+    if (r.status === 401 && auth) {
+      if (await this.refresh()) r = await this.raw(path, method, body, store.get('access'));
+      if (r.status === 401) { logout(); throw new Error('Сессия закончилась. Войдите снова.'); }
+    }
+    if (r.status === 204) return null;
+    const data = await r.json().catch(() => null);
+    if (!r.ok) {
+      let m;
+      if (r.status === 429) m = 'Слишком много запросов. Подождите минуту.';
+      else if (r.status === 401) m = 'Неверный логин или пароль.';
+      else if (data?.detail) m = data.detail;
+      else if (data) m = Object.entries(data).map(([k, v]) => `${k}: ${[].concat(v).join(' ')}`).join('; ');
+      const e = new Error(m || 'Ошибка сервера ' + r.status); e.status = r.status; throw e;
+    }
+    return data;
+  },
+  async all(path) {            // DRF отдаёт по 20 записей на страницу
+    let out = [], url = path;
+    for (let i = 0; url && i < 15; i++) {
+      const d = await this.req(url);
+      if (Array.isArray(d)) return d;
+      out = out.concat(d.results);
+      url = d.next ? path + new URL(d.next).search : null;
+    }
+    return out;
+  }
+};
+const PATH = {todos:'/api/todo/', notes:'/api/note/', moods:'/api/mood/'};
+const DEMO_GAMES = [
+  {id:1, title:'Змейка', description:'Собирайте огоньки и не врезайтесь в стены.', is_active:true},
+  {id:2, title:'Найди пару', description:'Откройте все пары за меньшее число ходов.', is_active:true},
+  {id:3, title:'Крестики-нолики', description:'Партия против города.', is_active:true}
+];
+
+const DEMO_CATS = ['Радость','Спокойствие','Любовь','Тревога','Грусть','Злость'].map((name, i) => ({id:i + 1, name, is_active:true}));
+function demoSeed() {
+  const now = new Date().toISOString();
+  return {
+    me:{id:1, username:'shax', first_name:'Шахрух', last_name:'', email:'', balance:1200},
+    todos:[
+      {id:1, title:'Открыть ShaxOS', content:'Уже сделано', is_done:true, created_at:now},
+      {id:2, title:'Выпить стакан воды', content:'Отметьте, и в городе загорится окно', is_done:false, created_at:now},
+      {id:3, title:'Прогулка 20 минут', content:'Можно свайпнуть влево, чтобы удалить', is_done:false, created_at:now}
+    ],
+    notes:[{id:1, title:'Каждая заметка это звезда', content:'Добавьте ещё одну и посмотрите на небо.', created_at:now}],
+    moods:[]
+  };
+}
+const demo = () => store.get('demo', false);
+const db = () => store.get('db') || demoSeed();
+
+const api = {
+  games: async () => (demo() ? DEMO_GAMES : await net.all('/api/game/')).filter(g => g.is_active),
+  me: async () => demo() ? db().me : net.req('/api/user/me/'),
+  list: async kind => demo() ? db()[kind] : net.all(PATH[kind]),
+  categories: async () => demo() ? DEMO_CATS : (await net.all('/api/mood/category/')).filter(c => c.is_active),
+  async save(kind, data, id) {
+    if (!demo()) return net.req(PATH[kind] + (id ? id + '/' : ''), id ? 'PATCH' : 'POST', data);
+    const d = db();
+    if (id) Object.assign(d[kind].find(x => x.id === id), data);
+    else d[kind].unshift({id:Date.now(), created_at:new Date().toISOString(), ...(kind === 'todos' ? {is_done:false} : {}), ...data});
+    store.set('db', d);
+  },
+  async remove(kind, id) {
+    if (!demo()) return net.req(PATH[kind] + id + '/', 'DELETE');
+    const d = db(); d[kind] = d[kind].filter(x => x.id !== id); store.set('db', d);
+  },
+  async toggle(id, is_done) {
+    if (!demo()) return net.req(`/api/todo/toggle/${id}/`, 'PATCH', {is_done});
+    return this.save('todos', {is_done}, id);
+  },
+  async profile(data) {
+    if (!demo()) return net.req(`/api/user/${S.me.id}/`, 'PATCH', data);
+    const d = db(); Object.assign(d.me, data); store.set('db', d);
+  }
+};
+
+/* ===== Состояние ===== */
+const S = {me:null, todos:[], notes:[], moods:[], cats:[], catsError:false, games:[], gamesError:false, tab:'home', filter:'all', q:''};
+const catOf = m => S.cats.find(c => c.id === m.category);
+const moodFeel = m => feel(catOf(m)?.name || m.title);
+
+async function loadAll() {
+  S.me = await api.me();
+  const mine = list => list.filter(x => !x.user || x.user.id === S.me.id);
+  const [t, n, m] = await Promise.all(['todos','notes','moods'].map(k => api.list(k)));
+  S.todos = mine(t); S.notes = mine(n); S.moods = mine(m);
+  try { S.cats = await api.categories(); S.catsError = false; }
+  catch { S.cats = []; S.catsError = true; }
+  try { S.games = await api.games(); S.gamesError = false; }
+  catch { S.games = []; S.gamesError = true; }
+  syncWorld();
+}
+function syncWorld() {
+  World.data.stars = S.notes.length;
+  World.data.games = S.games.length;
+  World.data.lit = S.todos.filter(t => t.is_done).length;
+  World.data.weather = S.moods[0] ? moodFeel(S.moods[0]).w : null;
+}
+async function reload() { await loadAll(); render(); }
+async function run(fn) { try { await fn(); } catch (e) { toast(e.message); } }
+
+/* =====================================================================
+   ЗВУК ГОРОДА (синтезируется на лету, файлов нет)
+===================================================================== */
+const Sound = (() => {
+  const S = {on:store.get('sound', true), vol:store.get('vol', 70)};
+  let ctx, master, music, sfx, an, timer = 0, padAt = 0, L = {}; const bufs = {};
+  const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+  const level = () => S.on ? Math.pow(S.vol / 100, 1.6) * .9 : 0;
+
+  function buf(type) {
+    if (bufs[type]) return bufs[type];
+    const b = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = b.getChannelData(0); let l = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (type === 'brown') { l = (l + .02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; }
+    return bufs[type] = b;
+  }
+  function layer(type, filters) {
+    const src = ctx.createBufferSource(); src.buffer = buf(type); src.loop = true;
+    let n = src, last; for (const [t, f, q] of filters) { const b = ctx.createBiquadFilter(); b.type = t; b.frequency.value = f; if (q) b.Q.value = q; n.connect(b); n = last = b; }
+    const g = ctx.createGain(); g.gain.value = 0; n.connect(g); g.connect(master); src.start(); return {g, f:last};
+  }
+  function init() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
+    const comp = ctx.createDynamicsCompressor(); an = ctx.createAnalyser(); master.connect(comp); comp.connect(ctx.destination); comp.connect(an);
+    const len = ctx.sampleRate * 2.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+    const conv = ctx.createConvolver(), wet = ctx.createGain(); conv.buffer = ir; wet.gain.value = .55; wet.connect(conv); conv.connect(master);
+    music = ctx.createGain(); music.connect(master); music.connect(wet);
+    sfx = ctx.createGain(); sfx.gain.value = .85; sfx.connect(master); const sw = ctx.createGain(); sw.gain.value = .25; sfx.connect(sw); sw.connect(wet);
+    L.hum = layer('brown', [['lowpass', 380]]);
+    L.wind = layer('white', [['bandpass', 650, .6]]);
+    L.rain = layer('white', [['highpass', 1200], ['lowpass', 9000]]);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .11; lg.gain.value = 260; lfo.connect(lg); lg.connect(L.wind.f.frequency); lfo.start();
+    timer = setInterval(tick, 200);
+  }
+
+  function tone(f, t0 = 0, d = .2, g = .1, type = 'sine', f2 = 0, dest = sfx, pan = 0) {
+    const t = ctx.currentTime + t0, o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .008); v.gain.exponentialRampToValueAtTime(.0001, t + d);
+    let n = o; n.connect(v); if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; v.connect(p); p.connect(dest); } else v.connect(dest);
+    o.start(t); o.stop(t + d + .05);
+  }
+  function pad(minor) {
+    const root = minor ? 110 : 146.83, sc = minor ? [0, 3, 7, 10, 12] : [0, 4, 7, 9, 12], t = ctx.currentTime;
+    [0, pick(sc), pick(sc)].forEach(st => {
+      const f = root * 2 ** (st / 12), lp = ctx.createBiquadFilter(), v = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.028, t + 3); v.gain.linearRampToValueAtTime(0, t + 9.5);
+      lp.connect(v); v.connect(music);
+      [['sine', f, 1], ['triangle', f * 2.003, .35]].forEach(([ty, fr, a]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = ty; o.frequency.value = fr; og.gain.value = a; o.connect(og); og.connect(lp); o.start(t); o.stop(t + 10); });
+    });
+  }
+  function bell(minor) {
+    const sc = minor ? [0, 3, 7, 10, 12, 15] : [0, 2, 4, 7, 9, 12], f = (minor ? 110 : 146.83) * 4 * 2 ** (pick(sc) / 12), t = ctx.currentTime;
+    [[1, .05], [2.01, .018]].forEach(([m, a]) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = f * m;
+      v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(a, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + 2.6); o.connect(v); v.connect(music); o.start(t); o.stop(t + 2.7); });
+  }
+  const bird = () => { const n = 2 + (Math.random() * 3 | 0), base = R(2400, 3800), pan = R(-.8, .8);
+    for (let i = 0; i < n; i++) tone(base * R(.9, 1.1), i * .11, .08, .03, 'sine', base * R(1.25, 1.5), sfx, pan); };
+  const cricket = () => { const pan = R(-.8, .8); for (let i = 0; i < 3; i++) tone(4300, i * .07, .05, .012, 'sine', 0, sfx, pan); };
+  function car(d, bus) {
+    if (!ctx || !S.on || ctx.state !== 'running') return;
+    const t = ctx.currentTime, src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), v = ctx.createGain();
+    src.buffer = buf('white'); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(bus ? 160 : 260, t); bp.frequency.linearRampToValueAtTime(bus ? 330 : 620, t + 1.1); bp.frequency.linearRampToValueAtTime(bus ? 150 : 240, t + 2.4);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(bus ? .22 : .13, t + 1.1); v.gain.linearRampToValueAtTime(0, t + 2.4);
+    src.connect(bp); bp.connect(v);
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.setValueAtTime(-d * .8, t); p.pan.linearRampToValueAtTime(d * .8, t + 2.4); v.connect(p); p.connect(master); } else v.connect(master);
+    src.start(t); src.stop(t + 2.5);
+  }
+  function thunder() {
+    if (!ctx || !S.on || ctx.state !== 'running') return;
+    const t = ctx.currentTime + R(.2, 1), src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), v = ctx.createGain();
+    src.buffer = buf('brown'); lp.type = 'lowpass'; lp.frequency.value = 170; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.9, t + .08); v.gain.exponentialRampToValueAtTime(.001, t + 3.6);
+    src.connect(lp); lp.connect(v); v.connect(master); src.start(t); src.stop(t + 3.7);
+  }
+
+  const set = (l, v) => l.g.gain.setTargetAtTime(v, ctx.currentTime, 1.2);
+  function tick() {
+    if (!ctx || ctx.state !== 'running') return;
+    master.gain.setTargetAtTime(level(), ctx.currentTime, .25);
+    if (!S.on) return;
+    const e = World.env(), w = e.weather, rain = w === 'rain' || w === 'storm', day = 1 - e.dark, minor = e.dark > .5 || rain;
+    set(L.hum, .14 + day * .1);
+    set(L.wind, w === 'wind' ? .2 : w === 'storm' ? .14 : e.winter ? .08 : .03 + day * .02);
+    set(L.rain, w === 'storm' ? .26 : rain ? .16 : 0);
+    if (day > .4 && !rain && Math.random() < .03) bird();
+    if (e.dark > .5 && !rain && Math.random() < (w === 'fireflies' ? .12 : .07)) cricket();
+    if (Math.random() < .045) bell(minor);
+    if (ctx.currentTime > padAt) { pad(minor); padAt = ctx.currentTime + R(7, 11); }
+  }
+
+  const UI = {
+    tick:() => tone(900, 0, .05, .05, 'triangle'),
+    blip:() => tone(620, 0, .09, .07, 'triangle', 820),
+    pop:() => tone(480, 0, .13, .1, 'sine', 920),
+    chime:() => [784, 988, 1319].forEach((f, i) => tone(f, i * .07, .4, .08)),
+    low:() => tone(240, 0, .35, .1, 'triangle', 110),
+    sparkle:() => { for (let i = 0; i < 5; i++) tone(R(1500, 3500), i * .04, .16, .03); },
+    win:() => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .55, .08, 'triangle')),
+    hi:() => { const f = R(480, 700); tone(f, 0, .08, .06, 'triangle'); tone(f * 1.25, .1, .1, .06, 'triangle'); }
+  };
+  function sync() {
+    document.querySelectorAll('.icon-btn[data-act=sound]').forEach(b => { b.innerHTML = svg(S.on ? 'speaker' : 'mute'); b.setAttribute('aria-pressed', S.on); });
+    document.querySelectorAll('.soundtxt').forEach(b => b.textContent = S.on ? 'Выключить звук' : 'Включить звук');
+  }
+  function unlock() {
+    if (!S.on) return;
+    if (!ctx) { init(); if (ctx && !store.get('sound.hint')) { store.set('sound.hint', 1); toast('Звук города включён. Выключить можно кнопкой с динамиком'); } }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  }
+  ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, unlock, {passive:true}));
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (S.on) ctx.resume(); });
+
+  return {
+    get on() { return S.on; }, get vol() { return S.vol; },
+    ui(n) { if (ctx && S.on && ctx.state === 'running') UI[n]?.(); },
+    car, thunder,
+    toggle() { S.on = !S.on; store.set('sound', S.on); if (S.on) unlock(); if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, .1); sync(); },
+    setVol(v) { S.vol = v; store.set('vol', v); if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, .05); },
+    level() { if (!an) return 0; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length); },
+    get state() { return ctx?.state; }
+  };
+})();
+const sndIcon = () => svg(Sound.on ? 'speaker' : 'mute');
+
+/* =====================================================================
+   ЖИВОЙ МИР
+===================================================================== */
+const World = (() => {
+  const cv = $('#world'), g = cv.getContext('2d');
+  const data = {games:0, stars:0, lit:0, weather:null, hour:null};
+  let W = 0, H = 0, dpr = 1, ground = 0, k = 1, t = 0, last = 0;
+  let stars = [], clouds = [], far = [], near = [], people = [], cars = [], birds = [], drops = [], trees = [], lamps = [], fx = [];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const R = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.random() * a.length | 0];
+  const SAY = ['Салом!','Хорошего дня!','Ты молодец','Куда спешишь?','Пойдём за самсой','Яхшимисиз?','Смотри, птицы!','Не забудь воду','Скоро Новый год'];
+
+  const clock = () => { if (data.hour !== null) return data.hour; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+  const winter = () => [11, 0, 1].includes(new Date().getMonth());
+
+  const SKY = [ // час, верх, низ
+    [0,'#0b0e2a','#252b63'],[5,'#141845','#4a3f7d'],[7,'#4a5cae','#ffab8a'],[9,'#3f86d8','#a9dcf5'],
+    [15,'#3a78cc','#bfe0f2'],[17.3,'#4a4f9e','#ff9a6e'],[19,'#1f2260','#8a4f8f'],[21,'#10143a','#2d3474'],[24,'#0b0e2a','#252b63']];
+  const hex = h => [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, p) => { const x = hex(a), y = hex(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * p)).join()})`; };
+  function sky(h) {
+    let i = 0; while (i < SKY.length - 2 && h >= SKY[i + 1][0]) i++;
+    const a = SKY[i], b = SKY[i + 1], p = (h - a[0]) / (b[0] - a[0]);
+    return [mix(a[1], b[1], p), mix(a[2], b[2], p)];
+  }
+  const darkness = h => h < 6 || h >= 19.5 ? 1 : h < 8 ? (8 - h) / 2 : h > 17 ? (h - 17) / 2.5 : 0;
+
+  function building(x, w, h, color) {
+    const wins = [], cw = 9 * k, ch = 12 * k;
+    for (let yy = 8 * k; yy < h - 14 * k; yy += ch) for (let xx = 5 * k; xx < w - 7 * k; xx += cw)
+      wins.push({x:xx, y:yy, on:Math.random() < .32, rank:Math.random()});
+    return {x, w, h, color, wins, roof:Math.random()};
+  }
+
+  function build() {
+    const r = cv.getBoundingClientRect();
+    W = r.width; H = r.height; dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    k = Math.max(.75, Math.min(1.15, W / 390));
+    ground = H - Math.max(108, H * .14);
+    stars = Array.from({length:90}, () => ({x:R(0, W), y:R(0, H * .55), r:R(.4, 1.5), p:R(0, 7)}));
+    clouds = Array.from({length:5}, (_, i) => ({x:R(0, W), y:H * .1 + i * H * .065, s:R(.6, 1.3), v:R(3, 9)}));
+    far = []; for (let x = -10; x < W; ) { const w = R(30, 58) * k; far.push(building(x, w, R(55, 150) * k, '#39407c')); x += w + 2; }
+    near = []; for (let x = -16; x < W; ) { const w = R(42, 70) * k; near.push(building(x, w, R(38, 100) * k, pick(['#242a5c','#2b2a63','#1f2a55']))); x += w + R(8, 26) * k; }
+    trees = Array.from({length:Math.ceil(W / 80)}, (_, i) => ({x:i * 80 + R(10, 60), s:R(.7, 1.1), p:R(0, 7)}));
+    lamps = [W * .18, W * .62, W * .94];
+    people = Array.from({length:Math.max(5, Math.round(W / 60))}, (_, i) => ({
+      x:R(0, W), v:pick([-1, 1]) * R(9, 24), p:R(0, 7), y:R(10, 22), c:pick(['#ff7a88','#ffc45c','#62e3bb','#7fc4ff','#c6a7ff','#f4f0ff']),
+      dog:i % 4 === 1, kid:i % 5 === 2, say:'', until:0}));
+    cars = [{x:-60, v:52, y:36, c:'#ff7a88'}, {x:W + 90, v:-40, y:52, c:'#62e3bb'}, {x:-W, v:30, y:36, c:'#ffc45c', bus:true}];
+    birds = Array.from({length:7}, (_, i) => ({x:-i * 18 - R(0, 10), y:H * .22 + Math.abs(i - 3) * 9, p:i}));
+    drops = Array.from({length:110}, () => ({x:R(0, W), y:R(0, H), v:R(.6, 1.4), p:R(0, 7)}));
+  }
+
+  const disc = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const box = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+  const line = (pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); };
+  function glow(x, y, r, rgb, a) {
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  function drawBuildings(list, dark, litShare) {
+    for (const b of list) {
+      const y = ground - b.h;
+      box(b.x, y, b.w, b.h, [5, 5, 0, 0], b.color);
+      if (winter()) box(b.x - 1, y - 2, b.w + 2, 5, 3, '#dfe8ff');
+      if (b.roof < .25) line([[b.x + b.w * .3, y], [b.x + b.w * .3, y - 12 * k]], b.color, 2);
+      else if (b.roof < .4) { box(b.x + b.w * .6, y - 9 * k, 7 * k, 9 * k, 1, b.color); // труба с дымом
+        for (let i = 0; i < 4; i++) { const p = (t * .25 + i / 4) % 1; disc(b.x + b.w * .6 + 4 + p * 16, y - 12 - p * 38, 3 + p * 7, `rgba(230,236,255,${.3 * (1 - p)})`); } }
+      for (const w of b.wins) {
+        if (!still && Math.random() < .0006) w.on = !w.on;
+        const bonus = w.rank < litShare;
+        g.fillStyle = bonus ? '#ffd477' : w.on && dark > .2 ? `rgba(255,214,150,${.35 + dark * .55})` : 'rgba(190,215,255,.16)';
+        g.fillRect(b.x + w.x, y + w.y, 4 * k, 6 * k);
+      }
+    }
+  }
+
+  function mountains(h) {
+    const base = ground - 20, peak = H * .2;
+    for (const [off, col, amp] of [[0, 'rgba(92,104,170,.55)', 1], [57, 'rgba(62,70,132,.75)', .68]]) {
+      const pts = []; for (let x = -40, i = 0; x <= W + 60; x += 46, i++) pts.push([x, base - peak * amp * (i % 2 ? .9 : .5) - Math.sin(i * 2.3 + off) * 18]);
+      g.fillStyle = col; g.beginPath(); g.moveTo(-40, ground); pts.forEach(p => g.lineTo(...p)); g.lineTo(W + 60, ground); g.fill();
+      pts.forEach((p, i) => { if (i % 2) { g.fillStyle = 'rgba(240,246,255,.7)'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + 15, p[1] + 17); g.lineTo(p[0] + 5, p[1] + 12); g.lineTo(p[0] - 4, p[1] + 19); g.lineTo(p[0] - 15, p[1] + 16); g.fill(); } });
+    }
+  }
+
+  function tower(x) { // телебашня
+    const top = ground - 235 * k;
+    line([[x - 18 * k, ground], [x - 4 * k, ground - 90 * k], [x, top]], '#4a5192', 3);
+    line([[x + 18 * k, ground], [x + 4 * k, ground - 90 * k], [x, top]], '#4a5192', 3);
+    box(x - 10 * k, ground - 150 * k, 20 * k, 10 * k, 4, '#6a72b8');
+    box(x - 7 * k, ground - 112 * k, 14 * k, 8 * k, 3, '#6a72b8');
+    if (Math.sin(t * 3) > 0) { glow(x, top, 16, '255,90,110', .9); disc(x, top, 2.5, '#ff7a88'); }
+  }
+
+  const wheelAt = () => ({x:W * .24, y:ground - 132 * k, r:46 * k});
+  function wheel(dark) {
+    const {x, y, r} = wheelAt(), a = t * .25;
+    line([[x - r * .7, ground], [x, y], [x + r * .7, ground]], '#8b93d6', 3);
+    g.strokeStyle = '#aab2ee'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+    for (let i = 0; i < 8; i++) {
+      const q = a + i * Math.PI / 4, px = x + Math.cos(q) * r, py = y + Math.sin(q) * r;
+      line([[x, y], [px, py]], 'rgba(200,208,255,.5)', 1);
+      if (dark > .2) glow(px, py + 6, 13, '255,210,120', .6 * dark);
+      box(px - 6 * k, py, 12 * k, 10 * k, 4, ['#ff7a88','#ffc45c','#62e3bb','#7fc4ff'][i % 4]);
+    }
+    disc(x, y, 4, '#fff');
+  }
+
+  function person(p, dt, rain) {
+    p.x += p.v * dt; p.p += dt * Math.abs(p.v) * .32;
+    if (p.x > W + 30) p.x = -30; if (p.x < -30) p.x = W + 30;
+    const s = k * (p.kid ? .72 : 1), x = p.x, y = ground + p.y, sw = Math.sin(p.p) * 5 * s, d = Math.sign(p.v);
+    disc(x, y + 1, 5 * s, 'rgba(0,0,0,.18)');
+    line([[x - sw, y], [x, y - 10 * s], [x + sw, y]], '#e9e6ff', 2.4 * s);
+    box(x - 4 * s, y - 24 * s, 8 * s, 15 * s, 4 * s, p.c);
+    line([[x, y - 21 * s], [x - sw * .8, y - 13 * s]], p.c, 2.4 * s);
+    disc(x, y - 29 * s, 4.6 * s, '#ffdcc0');
+    if (winter()) { box(x - 5 * s, y - 35 * s, 10 * s, 5 * s, 3, p.c); disc(x, y - 36 * s, 2 * s, '#fff'); }
+    if (rain) { g.fillStyle = p.c; g.beginPath(); g.arc(x + 2 * d, y - 38 * s, 13 * s, Math.PI, 0); g.fill(); line([[x + 2 * d, y - 38 * s], [x, y - 19 * s]], '#fff', 1.2); }
+    if (p.dog) { const dx = x + d * 19 * s; box(dx - 7, y - 9, 14, 7, 4, '#d8a46c'); disc(dx + d * 8, y - 10, 4, '#d8a46c'); line([[dx - 5, y - 3], [dx - 5 - sw * .5, y]], '#d8a46c', 2); line([[dx + 5, y - 3], [dx + 5 + sw * .5, y]], '#d8a46c', 2); line([[dx - d * 7, y - 8], [dx - d * 11, y - 13 + Math.sin(t * 9) * 2]], '#d8a46c', 2); line([[x, y - 14 * s], [dx + d * 5, y - 9]], 'rgba(255,255,255,.5)', 1); }
+  }
+
+  function bubble(p) {
+    g.font = '700 12px Manrope,system-ui';
+    const w = g.measureText(p.say).width + 18, x = Math.max(6, Math.min(W - w - 6, p.x - w / 2)), y = ground + p.y - 62 * k;
+    box(x, y, w, 23, 11, '#fff');
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(p.x - 5, y + 22); g.lineTo(p.x + 5, y + 22); g.lineTo(p.x, y + 29); g.fill();
+    g.fillStyle = '#141833'; g.fillText(p.say, x + 9, y + 16);
+  }
+
+  function car(c, dt, dark) {
+    const px = c.x; c.x += c.v * dt;
+    if (dt && (px - W / 2) * (c.x - W / 2) < 0) Sound.car(Math.sign(c.v), c.bus);
+    if (c.v > 0 && c.x > W + 120) c.x = -R(80, W);
+    if (c.v < 0 && c.x < -120) c.x = W + R(80, W);
+    const d = Math.sign(c.v), w = (c.bus ? 74 : 42) * k, y = ground + c.y * k + 4, x = c.x;
+    if (dark > .3) { g.fillStyle = 'rgba(255,240,180,.18)'; g.beginPath(); const f = x + d * w / 2; g.moveTo(f, y - 7); g.lineTo(f + d * 60, y - 16); g.lineTo(f + d * 60, y + 6); g.fill(); }
+    if (c.bus) { box(x - w / 2, y - 26 * k, w, 26 * k, 7, c.c); for (let i = 0; i < 4; i++) box(x - w / 2 + 6 + i * 16 * k, y - 21 * k, 11 * k, 10 * k, 2, '#26306a'); }
+    else { box(x - w / 4, y - 21 * k, w / 2, 12 * k, [9, 9, 0, 0], c.c); box(x - w / 2, y - 12 * k, w, 11 * k, 6, c.c); box(x - w / 6, y - 18 * k, w / 3, 7 * k, 3, '#cfe6ff'); }
+    for (const wx of [x - w * .3, x + w * .3]) { disc(wx, y, 5 * k, '#0d0f26'); disc(wx + Math.cos(t * 9 * d) * 2, y + Math.sin(t * 9 * d) * 2, 1.3, '#aab'); }
+  }
+
+  function scenery(dark) {
+    for (const tr of trees) {
+      const sway = Math.sin(t * 1.3 + tr.p) * 3, s = tr.s * k, x = tr.x, y = ground + 2;
+      line([[x, y], [x + sway * .4, y - 22 * s]], '#3c2f55', 4 * s);
+      if (winter()) { for (let i = 0; i < 3; i++) { g.fillStyle = '#1f6b68'; g.beginPath(); g.moveTo(x - (18 - i * 4) * s, y - (10 + i * 13) * s); g.lineTo(x + sway, y - (36 + i * 12) * s); g.lineTo(x + (18 - i * 4) * s, y - (10 + i * 13) * s); g.fill(); }
+        for (let i = 0; i < 5; i++) disc(x + Math.sin(i * 2.4) * 10 * s + sway * .5, y - (14 + i * 8) * s, 2, ['#ffc45c','#ff7a88','#7fc4ff'][(i + (t * 2 | 0)) % 3]); }
+      else { disc(x + sway, y - 33 * s, 15 * s, '#2f8f78'); disc(x - 9 * s + sway, y - 26 * s, 10 * s, '#247a6c'); }
+    }
+    for (const x of lamps) {
+      line([[x, ground + 6], [x, ground - 44 * k], [x + 9, ground - 48 * k]], '#10132e', 3);
+      if (dark > .15) glow(x + 10, ground - 46 * k, 34, '255,205,110', .55 * dark);
+      disc(x + 10, ground - 46 * k, 3.2, dark > .15 ? '#ffe2a0' : '#9aa');
+    }
+  }
+
+  function weather(dt) {
+    const wt = data.weather || (winter() ? 'snow' : null);
+    if (wt === 'rain' || wt === 'storm') {
+      g.strokeStyle = 'rgba(190,215,255,.55)'; g.lineWidth = 1.3; g.beginPath();
+      for (const d of drops) { d.y += 520 * d.v * dt; d.x -= 90 * dt; if (d.y > H) { d.y = -10; d.x = R(0, W + 80); } g.moveTo(d.x, d.y); g.lineTo(d.x - 3, d.y + 13); }
+      g.stroke();
+      if (wt === 'storm' && !still && Math.random() < .004) { fx.push({type:'flash', life:.22, x:R(W * .15, W * .85)}); Sound.thunder(); }
+    } else if (wt === 'snow' || wt === 'wind') {
+      for (const d of drops) { d.y += (wt === 'wind' ? 30 : 34) * d.v * dt; d.x += (Math.sin(t + d.p) * 12 + (wt === 'wind' ? 140 : 0)) * dt; if (d.y > H) d.y = -5; if (d.x > W) d.x = 0;
+        disc(d.x, d.y, d.v * 1.7, wt === 'wind' ? 'rgba(255,180,110,.75)' : 'rgba(255,255,255,.75)'); }
+    } else if (wt === 'fireflies') {
+      for (const d of drops.slice(0, 34)) { const x = d.x + Math.sin(t * d.v + d.p) * 22, y = ground - (d.y % 190) + Math.cos(t * .8 + d.p) * 14, a = .5 + .5 * Math.sin(t * 2 + d.p); glow(x, y, 9, '190,255,150', a * .8); disc(x, y, 1.4, `rgba(235,255,190,${a})`); }
+    } else if (wt === 'hearts' || wt === 'sun') {
+      for (const d of drops.slice(0, 16)) { d.y -= 22 * d.v * dt; if (d.y < 0) d.y = ground; const x = d.x + Math.sin(t + d.p) * 14;
+        if (wt === 'hearts') { g.fillStyle = 'rgba(255,130,180,.8)'; g.font = `${9 + d.v * 7}px system-ui`; g.fillText('♥', x, d.y); }
+        else glow(x, d.y, 7 + d.v * 3, '255,225,130', .7); }
+    }
+  }
+
+  function effects(dt) {
+    fx = fx.filter(f => (f.life -= dt) > 0);
+    for (const f of fx) {
+      if (f.type === 'spark') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 90 * dt; g.globalAlpha = Math.min(1, f.life); disc(f.x, f.y, 2.2, f.c); glow(f.x, f.y, 8, '255,220,150', .4); g.globalAlpha = 1; }
+      else if (f.type === 'lantern') { f.y -= 34 * dt; const x = f.x + Math.sin(t * 1.5 + f.p) * 9; g.globalAlpha = Math.min(1, f.life); glow(x, f.y, 26, '255,170,80', .7); box(x - 6, f.y - 8, 12, 15, 5, '#ffcf77'); g.globalAlpha = 1; }
+      else if (f.type === 'shoot') { f.x += 340 * dt; f.y += 150 * dt; line([[f.x, f.y], [f.x - 50, f.y - 22]], `rgba(255,255,255,${f.life})`, 1.6); }
+      else if (f.type === 'flash') { g.fillStyle = `rgba(230,235,255,${f.life * 2})`; g.fillRect(0, 0, W, H); line([[f.x, 0], [f.x - 20, H * .16], [f.x + 8, H * .2], [f.x - 14, H * .4]], '#fff', 3); }
+    }
+  }
+
+  function frame(ms) {
+    requestAnimationFrame(frame);
+    if (document.hidden || ms - last < 30) return;          // ~30 кадров: бережём батарею
+    const dt = still ? 0 : Math.min(.05, (ms - last) / 1000); last = ms; t += dt;
+    const h = clock(), dark = darkness(h), [a, b] = sky(h), wt = data.weather;
+    const gr = g.createLinearGradient(0, 0, 0, ground); gr.addColorStop(0, a); gr.addColorStop(1, b);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+
+    // звёзды + по звезде на каждую заметку (соединены в созвездие)
+    if (dark > 0) for (const s of stars) disc(s.x, s.y, s.r, `rgba(255,255,255,${dark * (.45 + .45 * Math.sin(t * 1.7 + s.p))})`);
+    const mine = Array.from({length:Math.min(data.stars, 30)}, (_, i) => [((i * .618 + .13) % 1) * (W - 40) + 20, H * (.06 + ((i * .381 + .07) % 1) * .3)]);
+    if (mine.length > 1) line(mine, 'rgba(255,220,150,.16)', 1);
+    mine.forEach(([x, y], i) => { const r = 3 + Math.sin(t * 2 + i) * 1; glow(x, y, 13, '255,214,130', .65); line([[x - r * 1.6, y], [x + r * 1.6, y]], '#ffe7b0', 1); line([[x, y - r * 1.6], [x, y + r * 1.6]], '#ffe7b0', 1); disc(x, y, 1.8, '#fff'); });
+    if (dark > .6 && !still && Math.random() < .004) fx.push({type:'shoot', x:R(0, W * .6), y:R(10, H * .25), life:.9});
+
+    // солнце и луна по настоящему времени
+    const isDay = h >= 6.5 && h < 18.5, p = isDay ? (h - 6.5) / 12 : ((h - 18.5 + 24) % 24) / 12;
+    const sx = W * (.08 + .84 * p), sy = H * .36 - Math.sin(p * Math.PI) * H * .24;
+    if (isDay) { glow(sx, sy, 90, '255,220,140', .75); disc(sx, sy, 19 * k, '#ffe09a'); }
+    else { glow(sx, sy, 60, '200,215,255', .4); disc(sx, sy, 15 * k, '#eef2ff'); disc(sx + 6, sy - 4, 13 * k, a); }
+
+    const gloomy = wt === 'rain' || wt === 'storm';
+    for (const c of clouds) {
+      c.x += c.v * dt; if (c.x > W + 80) c.x = -90;
+      const col = gloomy ? 'rgba(70,80,120,.75)' : `rgba(255,255,255,${.34 - dark * .24})`;
+      g.fillStyle = col; g.beginPath();
+      for (const [dx, dy, r] of [[0, 0, 18], [20, -9, 22], [44, 0, 17], [22, 4, 21]]) { g.moveTo(c.x + dx * c.s + r * c.s, c.y + dy * c.s); g.arc(c.x + dx * c.s, c.y + dy * c.s, r * c.s, 0, 7); }
+      g.fill();
+    }
+
+    mountains(h);
+    // воздушный шар
+    const bx = ((t * 9 + W * .7) % (W + 140)) - 70, by = H * .42 + Math.sin(t * .7) * 9;
+    g.fillStyle = '#ff7a88'; g.beginPath(); g.ellipse(bx, by, 17, 21, 0, 0, 7); g.fill();
+    g.fillStyle = '#ffc45c'; g.beginPath(); g.ellipse(bx, by, 7, 21, 0, 0, 7); g.fill();
+    line([[bx - 10, by + 17], [bx - 4, by + 30], [bx + 4, by + 30], [bx + 10, by + 17]], '#eee', 1); box(bx - 5, by + 29, 10, 8, 2, '#8a5a3c');
+
+    for (const bd of birds) { bd.x += 30 * dt; if (bd.x > W + 40) bd.x -= W + 260; const f = Math.sin(t * 7 + bd.p) * 4;
+      if (dark < .7 && !gloomy) line([[bd.x - 7, bd.y - f], [bd.x, bd.y], [bd.x + 7, bd.y - f]], 'rgba(20,24,51,.75)', 1.8); }
+
+    const share = Math.min(.75, data.lit * .045);
+    tower(W * .8);
+    drawBuildings(far, dark, share * .6);
+    g.fillStyle = `rgba(14,18,50,${dark * .2})`; g.fillRect(0, ground - 160, W, 160);
+    if (data.games) wheel(dark);
+    drawBuildings(near, dark, share);
+
+    // кот на крыше
+    const roof = near[Math.min(1, near.length - 1)];
+    if (roof) { const x = roof.x + roof.w * .5, y = ground - roof.h - 2; disc(x, y - 6, 7, '#0d0f26'); disc(x + 6, y - 13, 5, '#0d0f26');
+      line([[x + 2, y - 15], [x + 3, y - 20], [x + 6, y - 17], [x + 10, y - 20], [x + 10, y - 14]], '#0d0f26', 2);
+      line([[x - 6, y - 4], [x - 13, y - 6], [x - 14, y - 13 + Math.sin(t * 2) * 4]], '#0d0f26', 2.5);
+      if (Math.sin(t * .9) < .95) { disc(x + 4.5, y - 14, 1, '#ffd477'); disc(x + 8, y - 14, 1, '#ffd477'); } }
+
+    // земля, тротуар, дорога
+    g.fillStyle = winter() ? '#7f89bd' : '#3b4272'; g.fillRect(0, ground, W, H - ground);
+    g.fillStyle = '#20244a'; g.fillRect(0, ground + 26 * k, W, 36 * k);
+    g.fillStyle = 'rgba(255,255,255,.4)'; for (let x = -((t * 0) % 34); x < W; x += 34) g.fillRect(x, ground + 44 * k, 16, 2);
+    g.fillStyle = '#1a1e40'; g.fillRect(0, ground + 62 * k, W, H);
+    scenery(dark);
+    for (const pp of people) person(pp, dt, gloomy);
+    for (const c of cars) car(c, dt, dark);
+    for (const pp of people) if (pp.until > t) bubble(pp);
+    weather(dt); effects(dt);
+    // мягкая вуаль сверху, чтобы текст читался
+    const v = g.createLinearGradient(0, 0, 0, H * .45); v.addColorStop(0, 'rgba(12,15,42,.42)'); v.addColorStop(1, 'rgba(12,15,42,0)');
+    g.fillStyle = v; g.fillRect(0, 0, W, H * .45);
+  }
+
+  function burst(x = W / 2, y = H / 2) {
+    Sound.ui('sparkle');
+    const cols = ['#ffc45c','#ff7a88','#62e3bb','#7fc4ff','#fff'];
+    for (let i = 0; i < 34; i++) { const a = i / 34 * 6.283, s = R(40, 150); fx.push({type:'spark', x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 30, c:pick(cols), life:R(.7, 1.5)}); }
+  }
+  const lantern = () => { for (let i = 0; i < 7; i++) fx.push({type:'lantern', x:R(30, W - 30), y:ground - R(0, 60), p:R(0, 7), life:R(4, 8)}); };
+
+  function tap(e) {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const p = people.find(p => Math.abs(p.x - x) < 20 && y > ground + p.y - 48 && y < ground + p.y + 10);
+    const wh = wheelAt();
+    if (p) { p.say = pick(SAY); p.until = t + 2.8; buzz(10); Sound.ui('hi'); }
+    else if (data.games && !view.hidden && S.me && Math.hypot(x - wh.x, y - wh.y) < wh.r + 10) { S.tab = 'games'; render(); }
+    else burst(x, y);
+  }
+  // касания по пустым местам интерфейса тоже доходят до мира
+  $('#app').addEventListener('click', e => { if (e.target === cv || e.target.matches('.screen,.space')) tap(e); });
+
+  new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 80) build(); else { cv.width = r.width * dpr; cv.height = r.height * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); ground += r.height - H; H = r.height; } }).observe(cv);
+  build(); requestAnimationFrame(frame);
+  const env = () => ({hour:clock(), dark:darkness(clock()), weather:data.weather || (winter() ? 'snow' : null), winter:winter()});
+  return {data, burst, lantern, env};
+})();
+
+/* =====================================================================
+   ЭКРАНЫ
+===================================================================== */
+const view = $('#view'), dock = $('#dock');
+const TABS = [['home','Город','home'],['todos','Дела','todo'],['add','Добавить','plus'],['notes','Заметки','note'],['moods','Настрой','mood']];
+
+function renderDock() {
+  dock.hidden = false;
+  dock.innerHTML = TABS.map(([id, name, ic]) => id === 'add'
+    ? `<button class="fab" data-act="add" aria-label="Добавить">${svg(ic)}</button>`
+    : `<button data-tab="${id}" class="${S.tab === id ? 'on' : ''}" aria-label="${name}">${svg(ic)}<span>${name}</span></button>`).join('');
+}
+
+const screens = {
+  home() {
+    const done = S.todos.filter(x => x.is_done).length, pct = S.todos.length ? Math.round(done / S.todos.length * 100) : 0;
+    const next = S.todos.find(x => !x.is_done), mood = S.moods[0], mf = mood && moodFeel(mood);
+    const h = new Date().getHours(), hi = h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
+    return `
+    <div class="top" style="align-items:flex-start">
+      <div style="min-width:0"><div class="clock" id="clock">${new Date().toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}</div>
+      <p class="hello">${hi}, ${esc(S.me.first_name || S.me.username)}</p></div>
+      <div style="display:flex;gap:8px;flex:none"><button class="icon-btn" data-act="sound" aria-label="Звук" aria-pressed="${Sound.on}">${sndIcon()}</button><button class="icon-btn" data-tab="profile" aria-label="Профиль">${svg('user')}</button></div>
+    </div>
+    <div class="tiles">
+      <button class="tile glass" data-tab="todos"><div class="ring" style="--p:${pct}"><i>${pct}%</i></div><b>${done}/${S.todos.length}</b><span>дела</span></button>
+      <button class="tile glass" data-tab="notes"><div class="star">✦</div><b>${S.notes.length}</b><span>заметки</span></button>
+      <button class="tile glass" data-tab="moods"><div class="orb" style="--c:${mf ? mf.c : '#8b93c4'}"></div><b style="font-size:13px">${mood ? esc(catOf(mood)?.name || mood.title) : 'пусто'}</b><span>настрой</span></button>
+    </div>
+    <button class="park glass" data-tab="games"><span class="wheel" aria-hidden="true">✺</span>
+      <div><b>Парк игр</b><small>${S.games.length ? 'Доступно игр: ' + S.games.length : 'Пока закрыт'}</small></div></button>
+    <div class="space"></div>
+    <div class="next glass">
+      <div class="txt"><small>${next ? 'Следующее дело' : 'Всё сделано'}</small><p>${next ? esc(next.title) : 'Город отдыхает вместе с вами'}</p></div>
+      ${next ? `<button class="icon-btn" data-act="toggle" data-id="${next.id}" aria-label="Выполнено">${svg('check')}</button>` : ''}
+      <button class="icon-btn" data-act="watch" aria-label="Смотреть город">${svg('eye')}</button>
+    </div>`;
+  },
+  todos() {
+    const list = S.todos.filter(x => S.filter === 'all' || (S.filter === 'done') === x.is_done);
+    const left = S.todos.filter(x => !x.is_done).length;
+    return `
+    <div class="top"><div><h1>Дела</h1><p class="sub">${left ? 'Осталось: ' + left : 'Свободный вечер'}</p></div></div>
+    <div class="chips">${[['all','Все'],['open','В работе'],['done','Готово']].map(([v, n]) => `<button class="chip ${S.filter === v ? 'on' : ''}" data-filter="${v}">${n}</button>`).join('')}</div>
+    <div class="list">${list.map(x => `
+      <div class="row-wrap"><div class="del-bg">${svg('trash')}</div>
+        <div class="task glass ${x.is_done ? 'done' : ''}" data-row="${x.id}">
+          <button class="check" data-act="toggle" data-id="${x.id}" aria-label="${x.is_done ? 'Вернуть в работу' : 'Выполнено'}">${svg('check')}</button>
+          <button class="body" data-act="edit" data-kind="todos" data-id="${x.id}"><b>${esc(x.title)}</b><p>${esc(x.content)}</p></button>
+        </div></div>`).join('') || empty('Здесь пока пусто', 'Добавьте дело. Когда выполните, в городе загорятся окна.', 'Добавить дело')}</div>`;
+  },
+  notes() {
+    const tints = ['#ffc45c','#ff7a88','#62e3bb','#7fc4ff','#c6a7ff'];
+    return `
+    <div class="top"><div><h1>Заметки</h1><p class="sub">Звёзд на вашем небе: ${S.notes.length}</p></div></div>
+    <input id="search" type="search" placeholder="Найти заметку" value="${esc(S.q)}" class="glass" style="margin-bottom:12px" aria-label="Найти заметку">
+    <div class="notes" id="notes">${S.notes.map((x, i) => `
+      <button class="note glass" style="--tint:${tints[(x.id || i) % 5]}" data-act="edit" data-kind="notes" data-id="${x.id}" data-text="${esc((x.title + ' ' + x.content).toLowerCase())}">
+        <b>${esc(x.title)}</b><p>${esc(x.content)}</p><time>${fmtDate(x.created_at)}</time></button>`).join('')}</div>
+    ${S.notes.length ? '' : empty('Небо пока без ваших звёзд', 'Первая заметка зажжёт первую.', 'Написать заметку')}`;
+  },
+  moods() {
+    const days = Array.from({length:7}, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+    const week = days.map(d => { const l = S.moods.filter(m => new Date(m.created_at).toDateString() === d.toDateString()); return {d, n:l.length, c:l[0] && moodFeel(l[0]).c}; });
+    return `
+    <div class="top"><div><h1>Настроение</h1><p class="sub">От него зависит погода в городе</p></div></div>
+    ${S.catsError ? `<div class="warn glass">Сервер не отдаёт список настроений обычным пользователям, поэтому новую запись пока добавить нельзя.</div>` : ''}
+    ${S.cats.length ? `<div class="moodpick glass"><h2>Как вы сейчас?</h2><div class="orbs">${S.cats.map((c, i) => `
+      <button data-act="newmood" data-id="${c.id}"><div class="orb" style="--c:${feel(c.name).c};--i:${i}"></div>${esc(c.name)}</button>`).join('')}</div></div>`
+      : S.catsError ? '' : `<div class="warn glass">На сервере ещё нет категорий настроения.</div>`}
+    <div class="week glass">${week.map((w, i) => `<div><i style="height:${w.n ? Math.min(100, 30 + w.n * 22) : 6}%;${w.c ? '--c:' + w.c : ''};animation-delay:${i * .06}s"></i>${w.d.toLocaleDateString('ru-RU', {weekday:'short'})}</div>`).join('')}</div>
+    <div class="list">${S.moods.map(m => `
+      <button class="mood glass" data-act="edit" data-kind="moods" data-id="${m.id}">
+        <div class="orb" style="--c:${moodFeel(m).c}"></div>
+        <div class="body"><b>${esc(m.title)}</b><p>${esc(m.reason)}</p><time>${fmtFull(m.created_at)}</time></div></button>`).join('')}</div>`;
+  },
+  games() {
+    return `
+    <div class="top"><div><h1>Парк игр</h1><p class="sub">Небольшой перерыв в городе</p></div></div>
+    <div class="list">${S.games.map(x => { const k = gameKind(x), i = GAMES[k]; const best = k && store.get('best.' + k);
+      return `<button class="game glass" data-act="play" data-id="${x.id}" style="--tint:${i?.tint || '#9aa6d8'}">
+        <span class="art" aria-hidden="true">${i?.icon || '…'}</span>
+        <span class="body"><b>${esc(x.title)}</b><p>${esc(x.description)}</p><em>${!k ? 'Скоро в приложении' : best ? i.best + best : 'Играть'}</em></span></button>`; }).join('')
+      || `<div class="empty glass"><h2>${S.gamesError ? 'Игры не загрузились' : 'Парк пока закрыт'}</h2><p>${S.gamesError ? 'Попробуйте открыть раздел позже.' : 'Когда появятся игры, они будут здесь.'}</p><button class="btn" data-tab="home">В город</button></div>`}</div>`;
+  },
+  profile() {
+    const m = S.me;
+    return `
+    <div class="top"><h1>Профиль</h1></div>
+    <div class="me glass"><div class="ava">${esc((m.first_name || m.username)[0].toUpperCase())}</div>
+      <div><h2>${esc([m.first_name, m.last_name].filter(Boolean).join(' ') || m.username)}</h2><p class="sub">@${esc(m.username)}</p><p class="sub" style="color:var(--amber)">Баланс: <b>${Number(m.balance || 0).toLocaleString('ru-RU')}</b></p></div></div>
+    <form class="card glass" id="profileForm">
+      <label>Имя<input name="first_name" value="${esc(m.first_name)}" maxlength="150" autocomplete="given-name"></label>
+      <label>Фамилия<input name="last_name" value="${esc(m.last_name)}" maxlength="150" autocomplete="family-name"></label>
+      <label>Почта<input name="email" type="email" value="${esc(m.email)}" autocomplete="email"></label>
+      <button class="btn">Сохранить</button>
+    </form>
+    <div class="card glass stack">
+      <label>Громкость города<input type="range" id="vol" min="0" max="100" value="${Sound.vol}"></label>
+      <button class="btn ghost soundtxt" data-act="sound">${Sound.on ? 'Выключить звук' : 'Включить звук'}</button>
+      <button class="btn ghost" data-act="watch">Смотреть город</button>
+      <button class="btn danger" data-act="logout">${demo() ? 'Выйти из демо' : 'Выйти'}</button>
+    </div>`;
+  }
+};
+const empty = (title, text, action) => `<div class="empty glass"><h2>${title}</h2><p>${text}</p><button class="btn" data-act="add">${action}</button></div>`;
+
+let lastTab = '';
+function render() {
+  const old = $('.screen'), y = old && lastTab === S.tab ? old.scrollTop : 0;
+  view.innerHTML = `<section class="screen" id="${S.tab}">${screens[S.tab]()}</section>`;
+  const sc = $('.screen'); if (lastTab === S.tab) sc.style.animation = 'none'; sc.scrollTop = y; lastTab = S.tab;
+  renderDock(); syncWorld();
+  if (S.tab === 'notes') filterNotes();
+  if (S.tab === 'todos') swipes();
+}
+function filterNotes() { const q = S.q.trim().toLowerCase(); document.querySelectorAll('.note').forEach(n => n.hidden = !n.dataset.text.includes(q)); }
+
+/* свайп влево = удалить */
+function swipes() {
+  document.querySelectorAll('.task').forEach(el => {
+    let x0, y0, dx = 0, on = false;
+    const bg = el.previousElementSibling;
+    el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; dx = 0; on = true; });
+    el.addEventListener('pointermove', e => {
+      if (!on) return; dx = Math.min(0, e.clientX - x0);
+      if (dx > -10 || Math.abs(e.clientY - y0) > Math.abs(dx)) return;
+      el.setPointerCapture(e.pointerId); el.style.transition = 'none'; el.style.transform = `translateX(${dx}px)`; bg.style.opacity = Math.min(1, -dx / 90);
+    });
+    const end = e => {
+      if (!on) return; on = false; el.style.transition = '';
+      if (e.type === 'pointerup' && dx < -110) { el.style.transform = 'translateX(-110%)'; run(async () => { try { await api.remove('todos', +el.dataset.row); Sound.ui('low'); toast('Дело удалено'); } finally { await reload(); } }); }
+      else { el.style.transform = ''; bg.style.opacity = 0; }
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('click', e => { if (dx < -10) { e.stopPropagation(); e.preventDefault(); dx = 0; } }, true);
+  });
+}
+
+/* ===== Нижняя панель (создание и редактирование) ===== */
+function closeSheet() { $('.shade')?.remove(); }
+function openSheet(html) {
+  closeSheet();
+  $('#app').insertAdjacentHTML('beforeend', `<div class="shade"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`);
+}
+const FORMS = {
+  todos:{one:'дело', main:'content', label:'Подробности', max:100},
+  notes:{one:'заметку', main:'content', label:'Текст', max:255},
+  moods:{one:'настроение', main:'reason', label:'Почему так?', max:100}
+};
+function editor(kind, item, cat) {
+  const f = FORMS[kind], isNew = !item;
+  const catId = item?.category ?? cat;
+  openSheet(`
+    <h2>${isNew ? 'Новая запись: ' : 'Изменить '}${kind === 'todos' ? 'дело' : kind === 'notes' ? (isNew ? 'заметка' : 'заметку') : 'настроение'}</h2>
+    <form id="editForm" data-kind="${kind}" data-id="${item?.id ?? ''}" data-cat="${catId ?? ''}">
+      <label>Название<input name="title" required maxlength="${f.max}" value="${esc(item?.title ?? (kind === 'moods' ? S.cats.find(c => c.id === catId)?.name : ''))}"></label>
+      <label>${f.label}<textarea name="${f.main}" required>${esc(item?.[f.main])}</textarea></label>
+      <button class="btn">${isNew ? 'Добавить' : 'Сохранить'}</button>
+      <div class="btns"><button type="button" class="btn ghost" data-act="close">Отмена</button>
+      ${isNew ? '' : `<button type="button" class="btn danger" data-act="delete">Удалить</button>`}</div>
+    </form>`);
+}
+function addMenu() {
+  openSheet(`<h2>Что добавить?</h2><div class="stack">
+    <button class="btn" data-act="new" data-kind="todos">Дело</button>
+    <button class="btn ghost" data-act="new" data-kind="notes">Заметку</button>
+    <button class="btn ghost" data-act="new" data-kind="moods">Настроение</button></div>`);
+}
+
+/* ===== Мини-игры (привязаны к названию игры на сервере) ===== */
+let stopGame = null;
+const GAMES = {
+  snake:{re:/змей|snake|ilon/i, icon:'~', tint:'#62e3bb', best:'Рекорд: ', start:snakeGame},
+  memory:{re:/пар|памят|memory|xotira|juft/i, icon:'✦', tint:'#ffc45c', best:'Лучший результат, ходов: ', start:memoryGame},
+  ttt:{re:/крест|нолик|tic.?tac|x.?o\b/i, icon:'✕', tint:'#ff7a88', best:'Побед: ', start:tttGame}
+};
+const gameKind = x => Object.keys(GAMES).find(k => GAMES[k].re.test(x.title));
+function closeGame() { stopGame?.(); stopGame = null; $('.play')?.remove(); }
+function playGame(item) {
+  const kind = gameKind(item);
+  if (!kind) return toast('Эта игра ещё не готова в приложении');
+  closeGame();
+  $('#app').insertAdjacentHTML('beforeend', `<div class="play" role="dialog" aria-modal="true">
+    <header><h2>${esc(item.title)}</h2><button class="chip" data-act="quit">Выйти</button></header>
+    <p class="score" id="score" aria-live="polite"></p><div id="stage" style="display:contents"></div>
+    <button class="btn" data-act="replay" data-id="${item.id}">Начать заново</button></div>`);
+  stopGame = GAMES[kind].start($('#stage'), t => $('#score').textContent = t);
+}
+function celebrate() { Sound.ui('win'); World.lantern(); World.burst(); buzz([20, 40, 30]); }
+
+function snakeGame(stage, say) {
+  stage.innerHTML = `<canvas class="board" width="450" height="450" aria-label="Поле змейки"></canvas>
+    <div class="pad"><i></i><button data-d="0,-1" aria-label="Вверх">▲</button><i></i><button data-d="-1,0" aria-label="Влево">◀</button><button data-d="0,1" aria-label="Вниз">▼</button><button data-d="1,0" aria-label="Вправо">▶</button></div>`;
+  const cv = stage.querySelector('canvas'), c = cv.getContext('2d'), N = 15, U = 30;
+  let body = [[5,7],[4,7],[3,7]], dir = [1,0], queue = [], food, score = 0, timer = 0, over = false, p0;
+  const place = () => { do food = [Math.random() * N | 0, Math.random() * N | 0]; while (body.some(b => b[0] === food[0] && b[1] === food[1])); };
+  const turn = (x, y) => { const l = queue[queue.length - 1] || dir; if (!over && queue.length < 3 && (x !== -l[0] || y !== -l[1])) { queue.push([x, y]); if (!timer) timer = setInterval(step, 150); } };
+  function draw() {
+    c.clearRect(0, 0, 450, 450);
+    c.shadowBlur = 18; c.shadowColor = c.fillStyle = '#ffc45c'; c.beginPath(); c.arc(food[0] * U + 15, food[1] * U + 15, 10, 0, 7); c.fill(); c.shadowBlur = 0;
+    body.forEach((b, i) => { c.fillStyle = i ? `hsl(${160 + i * 3},70%,${62 - Math.min(i, 20)}%)` : '#fff'; c.beginPath(); c.roundRect ? c.roundRect(b[0] * U + 2, b[1] * U + 2, 26, 26, 9) : c.rect(b[0] * U + 2, b[1] * U + 2, 26, 26); c.fill(); });
+  }
+  function step() {
+    if (document.hidden) return;
+    dir = queue.shift() || dir;
+    const h = [body[0][0] + dir[0], body[0][1] + dir[1]], eats = h[0] === food[0] && h[1] === food[1];
+    if (h.some(v => v < 0 || v >= N) || body.slice(0, eats ? body.length : -1).some(b => b[0] === h[0] && b[1] === h[1])) {
+      clearInterval(timer); over = true; say(`Столкновение. Счёт: ${score}`); buzz(120); Sound.ui('low'); return;
+    }
+    body.unshift(h);
+    if (eats) { score++; buzz(15); Sound.ui('blip'); say('Счёт: ' + score); if (score > (store.get('best.snake') || 0)) store.set('best.snake', score); place(); } else body.pop();
+    draw();
+  }
+  const key = e => { const d = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0]}[e.key]; if (d) { e.preventDefault(); turn(...d); } };
+  addEventListener('keydown', key);
+  stage.querySelector('.pad').addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); if (b) turn(...b.dataset.d.split(',').map(Number)); });
+  cv.addEventListener('pointerdown', e => { p0 = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!p0) return; const x = e.clientX - p0[0], y = e.clientY - p0[1]; if (Math.max(Math.abs(x), Math.abs(y)) < 22) return;
+    Math.abs(x) > Math.abs(y) ? turn(Math.sign(x), 0) : turn(0, Math.sign(y)); p0 = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerup', () => p0 = null);
+  place(); draw(); say('Свайпните или нажмите стрелку');
+  return () => { clearInterval(timer); removeEventListener('keydown', key); };
+}
+
+function memoryGame(stage, say) {
+  const deck = [...'★♥♣♠♦☀☂♫'].flatMap(x => [x, x]);
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  stage.innerHTML = `<div class="board cells" style="grid-template:repeat(4,1fr)/repeat(4,1fr)">${deck.map((_, i) => `<button data-i="${i}" aria-label="Карта ${i + 1}"></button>`).join('')}</div>`;
+  let open = [], found = 0, moves = 0, wait = 0;
+  say('Найдите все пары');
+  stage.firstElementChild.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || wait || b.textContent) return;
+    b.textContent = deck[b.dataset.i] + '︎'; b.classList.add('open'); open.push(b); Sound.ui('tick');
+    if (open.length < 2) return;
+    moves++; say('Ходов: ' + moves);
+    const [a, z] = open; open = [];
+    if (a.textContent === z.textContent) {
+      a.classList.add('hit'); z.classList.add('hit'); buzz(20); Sound.ui('chime');
+      if (++found === 8) { const best = store.get('best.memory'); if (!best || moves < best) store.set('best.memory', moves); say(`Все пары найдены. Ходов: ${moves}`); celebrate(); }
+    } else wait = setTimeout(() => { [a, z].forEach(x => { x.textContent = ''; x.classList.remove('open'); }); wait = 0; }, 750);
+  });
+  return () => clearTimeout(wait);
+}
+
+function tttGame(stage, say) {
+  const L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]], f = Array(9).fill('');
+  stage.innerHTML = `<div class="board cells" style="grid-template:repeat(3,1fr)/repeat(3,1fr)">${f.map((_, i) => `<button data-i="${i}" aria-label="Клетка ${i + 1}"></button>`).join('')}</div>`;
+  const cells = [...stage.querySelectorAll('button')];
+  let wait = 0, over = false;
+  const put = (i, v) => { f[i] = v; cells[i].textContent = v; cells[i].style.color = v === '✕' ? 'var(--amber)' : 'var(--sky)'; };
+  const finish = () => {
+    const w = L.find(l => f[l[0]] && l.every(i => f[i] === f[l[0]]));
+    if (!w && f.includes('')) return false;
+    over = true;
+    if (!w) say('Ничья');
+    else { w.forEach(i => cells[i].classList.add('hit')); if (f[w[0]] === '✕') { say('Вы выиграли!'); store.set('best.ttt', (store.get('best.ttt') || 0) + 1); celebrate(); } else say('Город выиграл. Ещё раз?'); }
+    return true;
+  };
+  const bot = () => {
+    const free = f.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+    const win = v => free.find(i => L.some(l => l.includes(i) && l.every(j => j === i || f[j] === v)));
+    let m = win('◯') ?? win('✕') ?? (Math.random() < .75 && !f[4] ? 4 : undefined);
+    m ??= free[Math.random() * free.length | 0];
+    put(m, '◯'); wait = 0; Sound.ui('blip'); if (!finish()) say('Ваш ход');
+  };
+  say('Ваш ход');
+  stage.firstElementChild.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || over || wait || f[b.dataset.i]) return;
+    put(+b.dataset.i, '✕'); buzz(10); Sound.ui('tick'); if (!finish()) { say('Город думает'); wait = setTimeout(bot, 450); }
+  });
+  return () => clearTimeout(wait);
+}
+
+/* ===== Смотреть город ===== */
+function watch() {
+  view.hidden = true; dock.hidden = true;
+  const now = new Date();
+  $('#app').insertAdjacentHTML('beforeend', `<div class="watch glass" id="watch">
+    <span>Нажмите на прохожего или на небо</span>
+    <label>Время в городе<input type="range" id="time" min="0" max="23.9" step="0.1" value="${now.getHours() + now.getMinutes() / 60}"></label>
+    <button class="btn" data-act="unwatch">Вернуться</button></div>`);
+  $('#world').style.touchAction = 'none';
+}
+function unwatch() { $('#watch')?.remove(); World.data.hour = null; view.hidden = false; dock.hidden = false; }
+
+/* ===== Вход ===== */
+let mode = 'login';
+function authScreen() {
+  dock.hidden = true; closeSheet(); closeGame(); $('#watch')?.remove(); view.hidden = false; lastTab = '';
+  view.innerHTML = `<section class="screen" id="auth">
+    <button class="icon-btn" data-act="sound" aria-label="Звук" aria-pressed="${Sound.on}" style="position:absolute;top:calc(var(--safe-t) + 14px);right:14px;z-index:2">${sndIcon()}</button>
+    <h1 class="logo" aria-label="ShaxOS">${[...'ShaxOS'].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h1>
+    <p class="tag">Город, в котором живут ваши дела</p>
+    <div class="card glass">
+      <div class="seg"><button data-mode="login" class="${mode === 'login' ? 'on' : ''}">Вход</button><button data-mode="reg" class="${mode === 'reg' ? 'on' : ''}">Регистрация</button></div>
+      <form id="authForm">
+        ${mode === 'reg' ? '<label>Имя<input name="first_name" autocomplete="given-name" maxlength="150"></label>' : ''}
+        <label>Логин<input name="username" required autocomplete="username" autocapitalize="none" maxlength="150"></label>
+        <label>Пароль<input name="password" type="password" required minlength="${mode === 'reg' ? 8 : 1}" autocomplete="${mode === 'reg' ? 'new-password' : 'current-password'}"></label>
+        <button class="btn">${mode === 'reg' ? 'Создать аккаунт' : 'Войти'}</button>
+        <button type="button" class="btn ghost" data-act="demo">Попробовать без сервера</button>
+      </form>
+    </div></section>`;
+}
+function logout() { ['access','refresh','demo'].forEach(x => store.del(x)); S.me = null; S.tab = 'home'; S.q = ''; World.data.stars = World.data.lit = World.data.games = 0; S.games = []; World.data.weather = null; authScreen(); }
+
+async function enter() { await loadAll(); S.tab = 'home'; render(); }
+
+/* ===== События ===== */
+document.addEventListener('click', e => {
+  if (e.target.classList?.contains('shade')) return closeSheet();
+  const b = e.target.closest('[data-tab],[data-act],[data-filter],[data-mode]'); if (!b) return;
+  const {tab, act, filter, mode:m, kind} = b.dataset, id = +b.dataset.id;
+  if (m) { mode = m; return authScreen(); }
+  if (act === 'sound') return Sound.toggle();
+  if (tab) { S.tab = tab; buzz(8); Sound.ui('tick'); return render(); }
+  if (filter) { S.filter = filter; return render(); }
+  if (act === 'demo') { store.set('demo', true); return run(enter); }
+  if (act === 'close') return closeSheet();
+  if (act === 'play' || act === 'replay') return playGame(S.games.find(x => x.id === id));
+  if (act === 'quit') { closeGame(); return render(); }
+  if (act === 'logout') return logout();
+  if (act === 'watch') return watch();
+  if (act === 'unwatch') return unwatch();
+  if (act === 'add') return S.tab === 'todos' ? editor('todos') : S.tab === 'notes' ? editor('notes') : addMenu();
+  if (act === 'new') {
+    if (kind === 'moods') { closeSheet(); S.tab = 'moods'; return render(); }
+    return editor(kind);
+  }
+  if (act === 'newmood') return editor('moods', null, id);
+  if (act === 'edit') return editor(kind, S[kind].find(x => x.id === id));
+  if (act === 'toggle') {
+    const item = S.todos.find(x => x.id === id), r = b.getBoundingClientRect(), a = $('#world').getBoundingClientRect();
+    const val = !item.is_done; Sound.ui(val ? 'chime' : 'tick');
+    b.closest('.task')?.classList.toggle('done', val);
+    if (val) { World.burst(r.left + r.width / 2 - a.left, r.top - a.top); World.lantern(); buzz([15, 40, 25]); toast('Готово! В городе загорелись окна'); }
+    b.disabled = true;
+    return run(async () => { try { await api.toggle(id, val); } finally { await new Promise(z => setTimeout(z, 350)); await reload(); } });
+  }
+  if (act === 'delete') {
+    const f = $('#editForm');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Точно удалить?'; return; }
+    return run(async () => { await api.remove(f.dataset.kind, +f.dataset.id); Sound.ui('low'); closeSheet(); toast('Удалено'); await reload(); });
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, data = Object.fromEntries(new FormData(f)), btn = f.querySelector('button.btn:not([type=button])');
+  Object.keys(data).forEach(k => { if (k !== 'password') data[k] = data[k].trim(); });
+  btn.disabled = true;
+  run(async () => {
+    if (f.id === 'authForm') {
+      store.del('demo');
+      const cred = {username:data.username, password:data.password};
+      if (mode === 'reg') await net.req('/api/user/', 'POST', {...cred, first_name:data.first_name}, false);
+      let tk;
+      try { tk = await net.req('/api/token/', 'POST', cred, false); }
+      catch (err) { if (mode === 'reg') { mode = 'login'; authScreen(); } throw err; }
+      store.set('access', tk.access); store.set('refresh', tk.refresh);
+      await enter(); World.lantern();
+    } else if (f.id === 'profileForm') {
+      await api.profile(data); toast('Сохранено'); await reload();
+    } else if (f.id === 'editForm') {
+      const kind = f.dataset.kind, id = +f.dataset.id || null;
+      if (!data.title || !data[FORMS[kind].main]) throw new Error('Заполните оба поля');
+      if (kind === 'moods') data.category = +f.dataset.cat;
+      await api.save(kind, data, id); Sound.ui('pop'); closeSheet();
+      toast(id ? 'Сохранено' : kind === 'notes' ? 'Новая звезда на небе' : kind === 'moods' ? 'Погода в городе меняется' : 'Дело добавлено');
+      await reload();
+      if (kind === 'notes' && !id) World.burst(undefined, 140);
+    }
+  }).finally(() => btn.disabled = false);
+});
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'search') { S.q = e.target.value; filterNotes(); }
+  if (e.target.id === 'vol') Sound.setVol(+e.target.value);
+  if (e.target.id === 'time') World.data.hour = +e.target.value;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('.play')) { closeGame(); render(); } closeSheet(); if ($('#watch')) unwatch(); } });
+setInterval(() => { const c = $('#clock'); if (c) c.textContent = new Date().toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}); }, 5000);
+
+/* ===== Старт ===== */
+if (demo() || store.get('access')) enter().catch(err => { authScreen(); toast(err.message); });
+else authScreen();
+</script>
+</body>
+</html>
